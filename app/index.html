@@ -14,7 +14,7 @@ nav button.on{color:var(--g)}main{padding:12px}
 .card{background:#fff;border-radius:14px;padding:12px;margin:0 0 10px;box-shadow:0 1px 3px #0002}
 .card h3{margin:0 0 2px;font-size:16px}.muted{color:#667;font-size:13px}
 .acts{display:flex;gap:8px;margin-top:10px}.acts a,.btn{flex:1;text-align:center;background:var(--n);color:#fff;text-decoration:none;border-radius:10px;padding:11px 6px;font-size:14px;border:0;min-height:44px}
-.acts a.off{opacity:.3;pointer-events:none}.acts-detail{flex-wrap:wrap;gap:6px}.acts-detail a,.acts-detail .btn{flex:1 1 0;min-width:56px;padding:11px 2px;font-size:12px;white-space:nowrap}.btn.gold{background:var(--g);color:var(--n);font-weight:700}.btn.red{background:#b3261e}
+.acts a.off,.acts button.off,.acts .btn.off{opacity:.3;pointer-events:none}.acts-detail{flex-wrap:wrap;gap:6px}.acts-detail a,.acts-detail .btn{flex:1 1 0;min-width:56px;padding:11px 2px;font-size:12px;white-space:nowrap}.btn.gold{background:var(--g);color:var(--n);font-weight:700}.btn.red{background:#b3261e}
 select,input,textarea{width:100%;font-size:16px;padding:11px;border:1px solid #ccd;border-radius:10px;background:#fff;min-height:44px}
 label{display:block;font-size:13px;color:#556;margin:10px 0 4px}
 .filters{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:10px}.filters input{grid-column:1/-1}
@@ -179,15 +179,53 @@ function closeM(){$("#modal").innerHTML=""}
 function detail(id){const c=db.contacts.find(x=>x.id==id),p=firstPhone(c.phone),e=firstEmail(c.email);
 modal(`<div class="row" style="align-items:center"><h2 style="margin:0;color:var(--n)">${esc(c.company)}</h2><button class="btn" style="flex:0 0 70px" onclick="closeM()">Close</button></div>
 <div class="muted">${esc(c.principal||"")} · ${esc(c.city)} · ${esc(c.type)} · <b>${esc(c.stage)}</b></div>
-<div class="acts acts-detail"><a class="${p?"":"off"}" href="tel:${p}">📞 Call</a><button class="btn scriptbtn" id="scrBtn" aria-expanded="false" aria-controls="scr" onclick="togScript()">📜 Script</button><a class="${p?"":"off"}" href="sms:${p}">💬 Text</a><a class="${e?"":"off"}" href="mailto:${esc(e)}">✉️ Email</a><a href="https://www.instagram.com/wyche_capital/" target="_blank" rel="noopener" title="Instagram @wyche_capital" aria-label="Wyche Capital on Instagram">📸 IG</a></div><div class="script" id="scr" hidden>${scriptHTML(c)}</div>
+<div class="acts acts-detail"><a class="${p?"":"off"}" href="tel:${p}">📞 Call</a><button class="btn scriptbtn" id="scrBtn" aria-expanded="false" aria-controls="scr" onclick="togScript()">📜 Script</button><button type="button" class="btn" onclick="openScriptChan('${id}','text')">💬 Text</button><button type="button" class="btn" onclick="openScriptChan('${id}','email')">✉️ Email</button><a href="https://www.instagram.com/wyche_capital/" target="_blank" rel="noopener" title="Instagram @wyche_capital" aria-label="Wyche Capital on Instagram">📸 IG</a></div><div class="script" id="scr" hidden>${scriptHTML(c)}</div>
 <div class="card" style="margin-top:10px"><div>📞 ${esc(c.phone||"—")}</div><div>✉️ ${esc(c.email||"—")}</div><div>🌐 ${c.website?`<a href="${esc(c.website)}" target="_blank" rel="noopener">${esc(c.website)}</a>`:"—"}</div><div class="muted">Source: ${c.source?`<a href="${esc(c.source)}" target="_blank" rel="noopener">link</a>`:"—"} · Verified ${esc(c.verified||"—")} · Pipeline ${esc(c.pipeline||"A")}</div><div class="muted">Match confidence: ${esc(c.confidence||"—")}</div>${c.pipeline=="B"?`<div><b>Score ${c.score}</b>: ${esc(c.indicators)}</div>`:""}<div class="muted">⚠️ DNC/consent unchecked</div>${referredBlock(c)}<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto;min-height:0" ${c.optout?"checked":""} onchange="setOpt('${c.id}',this.checked)">Opted out (suppress from lists)</label><div>${(Array.isArray(c.loans)?c.loans:[]).map(l=>`<span class="tag">${l}</span>`).join("")}</div><p style="white-space:pre-wrap">${esc(c.notes)}</p></div>
 <label>Next follow-up</label><div class="row"><input type="date" id="fu" value="${c.followup}"><button class="btn gold" onclick="setFU('${id}')">Set</button></div>
 <label>Log activity</label><div class="row"><select id="at" onchange="togSentRef()"><option>Call</option><option>Email</option><option>Text</option><option>Meeting</option><option>Note</option><option>Sent referral</option></select></div>${sentRefWrapHTML()}<textarea id="an" rows="3" placeholder="What happened?" style="margin-top:6px"></textarea><button class="btn gold" style="width:100%;margin-top:6px" onclick="logA('${id}')">Add to log</button>
 <h3>Activity</h3>${c.activity.map(a=>`<div class="log"><b>${esc(a.type)}</b> <span class="muted">${new Date(a.t).toLocaleString()}</span><div>${esc(a.note)}</div></div>`).join("")||'<div class="muted">No activity yet.</div>'}
 <div class="row" style="margin-top:14px"><button class="btn" onclick="edit('${id}')">✏️ Edit</button><button class="btn" onclick="makeAff('${id}')">🤝 Make affiliate</button><button class="btn red" onclick="del('${id}')">🗑 Delete</button></div>`)}
-function scrName(c){const p=String(c.principal||"").trim();if(!p||p==c.company)return "there";const f=p.split(/[\s,&\/]+/)[0];return f&&/^[A-Za-z][A-Za-z.'-]*$/.test(f)&&!/llc|inc|group|realty|homes?/i.test(f)?f:"there"}
+const NAME_SUFFIX=/^(JR|SR|II|III|IV|V|VI|ESQ|ESQUIRE|TRUSTEE|TRUSTEES|TR|ETAL|ET|AL|UX|VIR)$/i;
+const NAME_STOP=/^(LLC|INC|CORP|LTD|CO|GROUP|REALTY|HOME|HOMES|PROPERTIES|PROPERTY|TRUST|HOLDINGS|MANAGEMENT|MGMT|PARTNERS|ENTERPRISES|ASSOCIATES|COMPANY|BANK|THE|AND|OR|OF|FOR|ET|AL|AKA|DBA|YOUR|OUR|MY)$/i;
+const ENTITY_RE=/\b(LLC|L\.?L\.?C\.?|INC\.?|INCORPORATED|CORP\.?|CORPORATION|LTD\.?|LIMITED|LLP|PLLC|\bLP\b|TRUSTS?\b(?!EE)|HOLDINGS|PROPERTIES|PROPERTY|REALTY|PARTNERSHIPS?|\bPARTNERS\b|ENTERPRISES|ASSOCIATIONS?|\bASSN\b|\bBANKS?\b|COMPANYS?|COMPANIES|INVESTMENTS?|INVESTORS|MANAGEMENT|\bMGMT\b|VENTURES|\bFUNDS?\b|CHURCHES?|\bHOMES\b|\bGROUPS?\b|SERVICES|ESTATES?)\b/i;
+function isAllCapsName(s){const letters=String(s||"").replace(/[^A-Za-z]/g,"");return letters.length>=2&&letters===letters.toUpperCase()}
+function titleCaseWord(w){w=String(w||"").toLowerCase();w=w.replace(/(^|[\s'-])([a-z])/g,(m,a,b)=>a+b.toUpperCase());w=w.replace(/\b(Mc)([a-z])/g,(m,a,b)=>a+b.toUpperCase());return w}
+function goodFirst(tok){if(!tok)return"";const t=String(tok).replace(/^[('" ]+|[.,)'"]+$/g,"");if(t.length<2)return"";if(!/^[A-Za-z][A-Za-z'.-]*$/.test(t))return"";if(NAME_STOP.test(t)||NAME_SUFFIX.test(t))return"";return titleCaseWord(t)}
+function stripNameDecor(p){p=String(p||"").trim();p=p.replace(/\([^)]*\)/g," ");p=p.replace(/@\s*\d*/g," ");p=p.replace(/\|[^|]*/g," ");p=p.replace(/\s+/g," ").trim();return p}
+function isAuditorName(c,p){if(!isAllCapsName(p))return false;const src=String(c&&(c.source||"")||"");return c&&(c.kind=="propB"||c.pipeline=="B"||/auditor|hcauditor|wedge|assessor|appraisal|county records/i.test(src))}
+function isEntityName(p){return !!(p&&ENTITY_RE.test(p))}
+function looksLikeAddress(s){s=String(s||"");return /^\s*\d+/.test(s)&&/\b(ST|STREET|AVE|AVENUE|RD|ROAD|BLVD|DR|DRIVE|CT|COURT|LN|LANE|PL|PLACE|TER|TERRACE|WAY|PKWY|CIR|CIRCLE|HWY|HIGHWAY|ALY|ALLEY)\b/i.test(s)}
+function cleanOwnedName(s){s=String(s||"");s=s.replace(/\s*\([^)]*\)\s*/g," ");s=s.replace(/,?\s*Cincinnati area\b.*$/i,"");s=s.replace(/,?\s*\b(OH|KY|NC|IN|Ohio)\s*$/i,"");s=s.replace(/,\s*$/,"");s=s.replace(/\s+/g," ").trim();return s}
+function titleCaseOwned(s){const keep=/^(LLC|L\.L\.C\.?|LLP|PLLC|LP|PC|NA|USA|US|OH|KY|NC|IN|II|III|IV|DBA)$/i;const map={INC:"Inc","INC.":"Inc",INCORPORATED:"Incorporated",CORP:"Corp","CORP.":"Corp",CORPORATION:"Corporation",LTD:"Ltd","LTD.":"Ltd",LIMITED:"Limited",CO:"Co",COMPANY:"Company",TRUST:"Trust",ST:"St",STREET:"Street",AVE:"Ave",AVENUE:"Avenue",RD:"Rd",ROAD:"Road",BLVD:"Blvd",DR:"Dr",DRIVE:"Drive",CT:"Ct",COURT:"Court",LN:"Ln",LANE:"Lane",PL:"Pl",PLACE:"Place",TER:"Ter",WAY:"Way",PKWY:"Pkwy",CIR:"Cir",HWY:"Hwy"};
+ return String(s||"").split(/(\s+|-)/).map((w,i,arr)=>{if(/^\s+$/.test(w)||w==="-")return w;const punct=(w.match(/[.,]*$/)||[""])[0];const core=w.slice(0,w.length-punct.length);if(!core)return w;const u=core.toUpperCase();if(keep.test(u.replace(/\.$/,""))||keep.test(u))return u.replace(/L\.L\.C\.?/i,"LLC")+punct;if(map[u])return map[u]+punct;if(/^[0-9]+[A-Za-z]?$/.test(core))return core.toUpperCase()+punct;if(/^(and|or|of|for|the|at|to|by|in)$/i.test(core)&&i>0)return core.toLowerCase()+punct;if(core.length<=3&&/^[A-Za-z]{1,3}$/.test(core)&&!/^(THE|AND|OR|OF|FOR|AT|TO|BY)$/i.test(core)&&isAllCapsName(core))return u+punct;return titleCaseWord(core)+punct}).join("")}
+function firstFromChunk(chunk,lastFirst){chunk=String(chunk||"").replace(/,/g," ").replace(/\s+/g," ").trim();const toks=chunk.split(/[\s\/]+/).filter(t=>{const x=t.replace(/\./g,"");return x&&!NAME_SUFFIX.test(x)&&x.toUpperCase()!="THE"});if(!toks.length)return"";if(lastFirst)return toks.length<2?"":goodFirst(toks[1]);return goodFirst(toks[0])}
+function scrName(c){const explicit=c&&(c.firstName||c.first||c.fname);if(explicit){const f=goodFirst(String(explicit).trim().split(/\s+/)[0]);if(f)return f}
+ let p=stripNameDecor(c&&c.principal||"");if(!p)return"";
+ const lastFirst=isAuditorName(c,p)||(/,/.test(p)&&isAllCapsName(p));
+ if(/,/.test(p)){if(isAllCapsName(p)){const after=(p.split(",")[1]||"").split(/\s*&\s*|\s+\bAND\b\s+/i)[0].trim();return goodFirst(after.split(/\s+/)[0])||""}
+  const before=p.split(",")[0].trim(),after=p.split(",").slice(1).join(",").trim();const btoks=before.split(/\s+/);
+  if(btoks.length==1&&after&&!/^(owner|president|managing|member|realtor|broker|partner|founder|ii|iii|iv|jr|sr|pa|pllc|llc|inc)\b/i.test(after))return goodFirst(after.split(/\s+/)[0])||goodFirst(btoks[0])||"";
+  return goodFirst(btoks[0])||""}
+ if(isEntityName(p))return personBeforeEntitySuffix(p);
+ const chunk=p.split(/\s*&\s*|\s+\bAND\b\s+/i)[0].trim().split(/\s*\/\s*/)[0].trim();
+ return firstFromChunk(chunk,lastFirst)}
+function personBeforeEntitySuffix(p){const m=String(p||"").match(/^(.*?)\s*,?\s*(LLC|L\.?L\.?C\.?|INC\.?|INCORPORATED|PLLC|P\.?C\.?|PA)\s*\.?$/i);if(!m)return"";const left=m[1].trim();if(!left||isEntityName(left)||/^\d/.test(left))return"";return firstFromChunk(left,isAllCapsName(left))}
+function sameLabel(a,b){return !!(a&&b&&titleCaseOwned(cleanOwnedName(a)).toLowerCase()==titleCaseOwned(stripNameDecor(b)).toLowerCase())}
+function scrIsEntity(c){if(scrName(c))return false;const p=stripNameDecor(c&&c.principal||""),co=cleanOwnedName(c&&c.company||"");if(isEntityName(p))return true;if(isEntityName(co)&&!sameLabel(co,p))return true;if(p&&c&&c.company&&p==String(c.company).trim()&&isEntityName(p))return true;if(!p&&co&&isEntityName(co))return true;if(p&&sameLabel(p,c&&c.company)&&isEntityName(p))return true;return false}
+function scrOwnLabel(c){const co=String(c&&c.company||""),p=stripNameDecor(c&&c.principal||"");const prop=c&&(c.kind=="propB"||c.pipeline=="B")&&looksLikeAddress(co);if(prop){const addr=titleCaseOwned(cleanOwnedName(co));return addr?"the property at "+addr:""}
+ const raw=(p&&isEntityName(p)&&!looksLikeAddress(p))?p:cleanOwnedName(co||p);return raw?titleCaseOwned(raw):""}
+function scrGreets(c,asHtml){const label=scrOwnLabel(c);const L=asHtml?esc(label):label;const ent=scrIsEntity(c);
+ if(ent&&L){const own=L;return{call:"Hi, am I speaking with the owner of "+own+"? This is",email:"Hi there, I see you own "+own+".",vm:"This message is for the owner of "+own+". This is "}}
+ if(L&&!sameLabel(label,c&&c.principal)){return{call:"Hi, is this the owner of "+L+"? This is",email:"Hi there,",vm:"Hi there, this is "}}
+ return{call:"Hi there,",email:"Hi there,",vm:"Hi there, this is "}}
+function applyNamePlaceholders(s,c,asHtml){const n=scrName(c),en=asHtml&&n?esc(n):n,a=scrArea(c),ea=asHtml&&a?esc(a):a,ar=a?" around "+(asHtml?esc(a):a):"";
+ s=String(s||"");
+ if(n){s=s.replace(/Hey \[Name\]/g,"Hey "+en).replace(/Hi \[Name\]/g,"Hi "+en).replace(/\[Name\]/g,en)}
+ else{const g=scrGreets(c,asHtml);s=s.replace(/Hey \[Name\],/g,g.call).replace(/Hi \[Name\], this is /g,g.vm).replace(/Hi \[Name\],/g,g.email).replace(/\[Name\]/g,"there")}
+ return s.replace(/\[ around area\]/g,ar).replace(/\[area\]/g,ea||"")}
+function fillScript(s,c){return applyNamePlaceholders(s,c,true)}
+function fillPlain(s,c){return applyNamePlaceholders(s,c,false)}
 function scrArea(c){let a=String(c.metro||c.city||"").trim();a=a.replace(/,?\s+[A-Z]{2}$/,"").replace(/,\s*$/,"").trim();a=a.replace(/\s*;\s*/g," and ");return a}
-function fillScript(s,c){const n=esc(scrName(c)),a=scrArea(c),ar=a?" around "+esc(a):"";return String(s||"").replace(/\[Name\]/g,n).replace(/\[ around area\]/g,ar).replace(/\[area\]/g,a?esc(a):"")}
 /* Script types: add an object here to add a new track. Detection uses detectType on the lead type/header first, then detectCompany on the company name. First match wins. The fallback type (Investor) is used when nothing matches. Placeholders: [Name], [ around area] (dropped when city/metro is missing), [area]. Add emailSubject, emailBody, voicemail, and text on a type to enable those forms. */
 const SCRIPT_TYPES=[
 {id:"investor",label:"Investor",fallback:true,
@@ -274,7 +312,6 @@ function scriptChannelOf(c){return scriptChannel[c.id]||"call"}
 function setScriptTrack(id,tid){scriptTrack[id]=tid;rerenderScript(id)}
 function setScriptChannel(id,ch){scriptChannel[id]=ch;rerenderScript(id)}
 function rerenderScript(id){const box=document.getElementById("scr"),c=db.contacts.find(x=>x.id==id);if(box&&c)box.innerHTML=scriptHTML(c)}
-function fillPlain(s,c){const n=scrName(c),a=scrArea(c),ar=a?" around "+a:"";return String(s||"").replace(/\[Name\]/g,n).replace(/\[ around area\]/g,ar).replace(/\[area\]/g,a||"")}
 function stripScriptTags(s){return String(s||"").replace(/<[^>]+>/g,"")}
 function emailScriptPlain(c){const t=currentScriptType(c);return fillPlain(t.emailSubject,c)+"\n\n"+fillPlain(t.emailBody,c)+"\n\n"+SCRIPT_EMAIL_SIG}
 function callScriptPlain(c){const t=currentScriptType(c);const out=["OPENER",fillPlain(stripScriptTags(t.opener),c),"","PURPOSE",fillPlain(stripScriptTags(t.purpose),c)];
@@ -305,6 +342,7 @@ function scriptHTML(c){const t=currentScriptType(c),cur=t.id,ch=scriptChannelOf(
   +`</div>`;
  return tog+chTog+body+actions}
 function togScript(){const s=$("#scr"),b=$("#scrBtn"),open=s.hidden;s.hidden=!open;b.setAttribute("aria-expanded",open);b.textContent=open?"✕ Script":"📜 Script";if(open)s.scrollIntoView({behavior:"smooth",block:"nearest"})}
+function openScriptChan(id,ch){const c=db.contacts.find(x=>x.id==id);if(!c)return;scriptChannel[id]=ch;const s=$("#scr"),b=$("#scrBtn");if(s){s.hidden=false;s.innerHTML=scriptHTML(c);s.scrollIntoView({behavior:"smooth",block:"nearest"})}if(b){b.setAttribute("aria-expanded","true");b.textContent="✕ Script"}}
 function setOpt(id,v){const c=db.contacts.find(x=>x.id==id);c.optout=v;c.userEdited=true;c.activity.unshift({t:new Date().toISOString(),type:"Note",note:v?"Marked opted out":"Opt-out removed"});save();render();detail(id)}
 function setFU(id){const c=db.contacts.find(x=>x.id==id);c.followup=$("#fu").value;save();render();detail(id)}
 function logA(id){const typ=$("#at").value,n=$("#an").value.trim(),c=db.contacts.find(x=>x.id==id);
