@@ -35,7 +35,7 @@ label{display:block;font-size:13px;color:#556;margin:10px 0 4px}
 .hero .bar{width:90px;height:5px;background:var(--g);margin:22px auto 16px;border-radius:3px}
 .hero .sub{font:600 15px system-ui;color:#dbe3f5;position:relative}
 .hero .scroll{margin-top:26px;font:600 13px system-ui;color:#9fb0d6;position:relative}
-.btn.scriptbtn{background:var(--g);color:var(--n);font-weight:700;white-space:nowrap}.script{background:#fff;border-left:4px solid var(--g);border-radius:12px;padding:4px 14px 8px;margin-top:10px;box-shadow:0 1px 3px #0002;font-size:15px;line-height:1.45}.script h4{color:var(--n);margin:12px 0 4px;font-size:14px;text-transform:uppercase;letter-spacing:.04em}.script p{margin:0 0 8px}.script ol{margin:0 0 8px;padding-left:20px}.script li{margin-bottom:4px}
+.btn.scriptbtn{background:var(--g);color:var(--n);font-weight:700;white-space:nowrap}.script{background:#fff;border-left:4px solid var(--g);border-radius:12px;padding:4px 14px 8px;margin-top:10px;box-shadow:0 1px 3px #0002;font-size:15px;line-height:1.45}.script h4{color:var(--n);margin:12px 0 4px;font-size:14px;text-transform:uppercase;letter-spacing:.04em}.script p{margin:0 0 8px}.script ol{margin:0 0 8px;padding-left:20px}.script li{margin-bottom:4px}.scr-tracks{display:flex;gap:4px;margin:10px 0 8px;background:#e8ecf4;border-radius:12px;padding:4px}.scr-track{flex:1;background:transparent;color:var(--n);border:0;border-radius:9px;padding:8px 4px;font-size:12px;font-weight:700;min-height:40px;line-height:1.15}.scr-track.on{background:var(--n);color:var(--g)}
 header .brand{display:flex;align-items:center;gap:8px}header .brand img{height:38px}
 </style></head><body>
 <header><div class="brand"><img src="../logo_header.png" alt="Wyche Capital"><h1 style="font-size:15px">CRM</h1></div><div style="display:flex;gap:6px"><button onclick="setToken()" title="Set access key">🔑</button><button onclick="loadLatest(true)" title="Load latest data">⟳</button><button id="addBtn">+ Add</button></div></header>
@@ -109,12 +109,72 @@ modal(`<div class="row" style="align-items:center"><h2 style="margin:0;color:var
 <h3>Activity</h3>${c.activity.map(a=>`<div class="log"><b>${esc(a.type)}</b> <span class="muted">${new Date(a.t).toLocaleString()}</span><div>${esc(a.note)}</div></div>`).join("")||'<div class="muted">No activity yet.</div>'}
 <div class="row" style="margin-top:14px"><button class="btn" onclick="edit('${id}')">✏️ Edit</button><button class="btn red" onclick="del('${id}')">🗑 Delete</button></div>`)}
 function scrName(c){const p=String(c.principal||"").trim();if(!p||p==c.company)return "there";const f=p.split(/[\s,&\/]+/)[0];return f&&/^[A-Za-z][A-Za-z.'-]*$/.test(f)&&!/llc|inc|group|realty|homes?/i.test(f)?f:"there"}
-function scrArea(c){let a=String(c.metro||c.city||"").trim();a=a.replace(/,?\s+[A-Z]{2}$/,"").replace(/,\s*$/,"").trim();return a}
-function scriptHTML(c){const n=esc(scrName(c)),a=scrArea(c),ar=a?" around "+esc(a):"";return `<h4>Opener</h4><p>"Hey ${n}, Brandon Wyche with Wyche Capital. How's your day going?" <i>(Pause and match their tone and speed.)</i> "I'll be quick. I work with investors${ar} on rentals and flips. Are you still picking up properties?"</p>
-<h4>Purpose</h4><p>"Most guys I talk to are either tired of banks asking for tax returns or need money fast on a flip. We do DSCR loans that qualify on the rent, and up to 100% on flips, closed in your LLC. Does either of those fit what you're doing?"</p>
-<h4>Qualify <i>(repeat back what they say)</i></h4><ol><li>"So what's the next one look like? A hold or a flip?"</li><li>"Got it, <i>[repeat their words]</i>. Are you under contract, or still looking?"</li><li>"What's the price and rehab, roughly?"</li><li>"Are you buying in an LLC? And credit around 680 or better?"</li></ol>
-<h4>Objections</h4><p><b>I've got a lender:</b> "That makes sense. Most of my clients did too. I'm usually the backup when the first one says no or moves slow. Mind if I quote your next one side by side?"</p><p><b>Send me info:</b> "Happy to. So it's not just a brochure, what's a deal you'd use it on?"</p><p><b>Rates are high:</b> "I hear that a lot. Give me the numbers and I'll show you where you'd actually land."</p>
-<h4>Close</h4><p>"Sounds like it's worth running numbers. Text me the address and price at 283-235-6079 and I'll get them to you today. What's the best email?"</p>`}
+function scrArea(c){let a=String(c.metro||c.city||"").trim();a=a.replace(/,?\s+[A-Z]{2}$/,"").replace(/,\s*$/,"").trim();a=a.replace(/\s*;\s*/g," and ");return a}
+function fillScript(s,c){const n=esc(scrName(c)),a=scrArea(c),ar=a?" around "+esc(a):"";return String(s||"").replace(/\[Name\]/g,n).replace(/\[ around area\]/g,ar).replace(/\[area\]/g,a?esc(a):"")}
+/* Script types: add an object here to add a new track. Detection uses detectType on the lead type/header first, then detectCompany on the company name. First match wins. The fallback type (Investor) is used when nothing matches. Placeholders: [Name], [ around area] (dropped when city/metro is missing), [area]. */
+const SCRIPT_TYPES=[
+{id:"investor",label:"Investor",fallback:true,
+opener:`"Hey [Name], Brandon Wyche with Wyche Capital. How's your day going?" <i>(Pause and match their tone and speed.)</i> "I'll be quick. I work with investors[ around area] on rentals and flips. Are you still picking up properties?"`,
+purpose:`"Most guys I talk to are either tired of banks asking for tax returns or need money fast on a flip. We do DSCR loans that qualify on the rent, and up to 100% on flips, closed in your LLC. Does either of those fit what you're doing?"`,
+qualifyNote:"repeat back what they say",
+qualify:[`"So what's the next one look like? A hold or a flip?"`,`"Got it, <i>[repeat their words]</i>. Are you under contract, or still looking?"`,`"What's the price and rehab, roughly?"`,`"Are you buying in an LLC? And credit around 680 or better?"`],
+objections:[
+{title:"I've got a lender",body:`"That makes sense. Most of my clients did too. I'm usually the backup when the first one says no or moves slow. Mind if I quote your next one side by side?"`},
+{title:"Send me info",body:`"Happy to. So it's not just a brochure, what's a deal you'd use it on?"`},
+{title:"Rates are high",body:`"I hear that a lot. Give me the numbers and I'll show you where you'd actually land."`},
+{title:"I don't buy real estate, I'm a real estate agent",body:`"Got it, you're on the agent side, not buying yourself. That's exactly why I called. Your investor buyers need financing, and that's where I come in. DSCR closes on the rent, in the buyer's LLC, no tax returns, so your deals don't fall apart over a bank. Do you have investor buyers looking right now?"`,follow:`<i>If yes:</i> "Perfect. Would you be open to me being your go-to financing referral for those buyers? I'll keep you in the loop so your deal closes on time."`},
+{title:"We don't own, we just manage",body:`"Got it, you manage for owners, not buying yourself. That's actually why I called. Your owners are the ones I help. When one of them wants to buy another rental, pull cash out, or refi off a bad loan, I'm who you send them to. DSCR closes on the rent, in their LLC, no tax returns. Do you have owners growing their portfolio right now?"`,follow:`<i>If yes:</i> "Perfect. Would you be open to me being your go-to financing referral? Every loan I close is another door you manage."`}
+],
+close:`"Sounds like it's worth running numbers. Text me the address and price at 283-235-6079 and I'll get them to you today. What's the best email?"`},
+{id:"realtor",label:"Realtor",
+detectType:["listing agent","listing-agent","realtor","real estate agent","investor agent","buyer's agent","buyers agent","buyer agent","selling agent","realty agent"],
+detectCompany:["real estate agent","realtor","listing agent"],
+opener:`"Hey [Name], Brandon Wyche with Wyche Capital. How's your day going?" <i>(Pause and match their tone and speed.)</i> "I'll be quick. I work with agents[ around area] whose investor buyers need financing so the deal actually closes. Are you working with investors on rentals or flips?"`,
+purpose:`"Most agents I talk to lose deals when the buyer's bank gets slow or wants tax returns. I help those investor buyers — DSCR loans qualify on the rent, closed in their LLC, no tax returns. That way your deal doesn't fall apart over the financing. Does that sound like the buyers you're working with?"`,
+qualifyNote:"repeat back what they say",
+qualify:[`"So are you mostly working investor buyers, or a mix?"`,`"Got it, <i>[repeat their words]</i>. Any of those buyers looking at rentals or flips right now?"`,`"When a buyer needs financing, who do you usually send them to?"`],
+objections:[
+{title:"I don't buy real estate, I'm a real estate agent",body:`"Got it, you're on the agent side, not buying yourself. That's exactly why I called. Your investor buyers need financing, and that's where I come in. DSCR closes on the rent, in the buyer's LLC, no tax returns, so your deals don't fall apart over a bank. Do you have investor buyers looking right now?"`,follow:`<i>If yes:</i> "Perfect. Would you be open to me being your go-to financing referral for those buyers? I'll keep you in the loop so your deal closes on time."`},
+{title:"I've got a lender",body:`"That makes sense. Most of my clients did too. I'm usually the backup when the first one says no or moves slow. I'll work alongside them so your investor's deal still closes on time."`},
+{title:"Send me info",body:`"Happy to. What's the best number to text it to so you have it on your next investor offer?"`},
+{title:"Rates are high",body:`"I hear that a lot. That's why you want a quote on the actual deal. Send me the property and I'll show you where the buyer would land."`}
+],
+close:`"What's the best number to text my info to so you have it on your next investor offer?"`},
+{id:"pm",label:"Property manager",
+detectType:["property manager","property management","realty management","property mgmt","prop mgmt","prop. mgmt"],
+detectTypeRe:[/^\s*P\.?M\.?s?\s*$/i,/\bP\.?M\.?s?\b/],
+detectCompany:["property management","property manager","property managers","realty management","property mgmt","prop mgmt","prop. mgmt"],
+detectCompanyRe:[/(?:^|[\s&/,])P\.?M\.?s?(?:\s|$|,|&)/i],
+opener:`"Hey [Name], Brandon Wyche with Wyche Capital. How's your day going?" <i>(Pause and match their tone and speed.)</i> "I'll be quick. I work with property managers[ around area] because the owners you already manage are the investors I help. Is most of your book owners who hold rentals?"`,
+purpose:`"Here's why I call managers. Your owners are the ones I help finance. When one of them wants to buy another rental, pull cash out, or refi, I can get it done — DSCR loans qualify on the rent, closed in their LLC, no tax returns. And every loan I close for an owner is another door they can put with you. Does that fit the owners you're managing?"`,
+qualifyNote:"repeat back what they say",
+qualify:[`"Got it, <i>[repeat their words]</i>. About how many doors are you managing right now?"`,`"Are those owners looking to grow the portfolio, or mostly holding what they have?"`,`"When an owner asks you about financing, who do you usually point them to?"`],
+objections:[
+{title:"We don't own, we just manage",body:`"Got it, you manage for owners, not buying yourself. That's actually why I called. Your owners are the ones I help. When one of them wants to buy another rental, pull cash out, or refi off a bad loan, I'm who you send them to. DSCR closes on the rent, in their LLC, no tax returns. Do you have owners growing their portfolio right now?"`,follow:`<i>If yes:</i> "Perfect. Would you be open to me being your go-to financing referral? Every loan I close is another door you manage."`},
+{title:"We don't refer",body:`"Totally fair. Then let me be a resource for you. If an owner ever asks you about financing, you'll have a name. Can I text you my info?"`},
+{title:"Our owners are selling, not buying",body:`"That happens too. Any of those sales would go to investors who need a loan to buy, and the new owner may want a manager. I can help that buyer close and send them back to you."`},
+{title:"I've got a lender",body:`"That makes sense. Keep them. I'm usually the backup when the first one says no or moves slow. Your owners can have my number for the next deal."`},
+{title:"Send me info",body:`"Happy to. What's the best number to text it to, and who handles owner questions there?"`}
+],
+close:`"What's the best number to text my info to, and who handles owner questions there?"`}
+];
+const scriptTrack={};
+function scriptWordsHit(text,words){const t=String(text||"").toLowerCase();return (words||[]).some(w=>w&&t.includes(String(w).toLowerCase()))}
+function scriptReHit(text,res){return (res||[]).some(r=>r.test(String(text||"")))}
+function detectScriptType(c){const typ=c.type||"",co=c.company||"";const types=SCRIPT_TYPES.filter(t=>!t.fallback);
+ for(const t of types){if(scriptWordsHit(typ,t.detectType)||scriptReHit(typ,t.detectTypeRe))return t.id}
+ for(const t of types){if(scriptWordsHit(co,t.detectCompany)||scriptReHit(co,t.detectCompanyRe))return t.id}
+ return (SCRIPT_TYPES.find(t=>t.fallback)||SCRIPT_TYPES[0]).id}
+function scriptTypeById(id){return SCRIPT_TYPES.find(t=>t.id==id)||SCRIPT_TYPES.find(t=>t.fallback)||SCRIPT_TYPES[0]}
+function currentScriptType(c){return scriptTypeById(scriptTrack[c.id]||detectScriptType(c))}
+function setScriptTrack(id,tid){scriptTrack[id]=tid;const box=document.getElementById("scr"),c=db.contacts.find(x=>x.id==id);if(box&&c)box.innerHTML=scriptHTML(c)}
+function scriptHTML(c){const t=currentScriptType(c),cur=t.id;
+ const tog=`<div class="scr-tracks" role="tablist" aria-label="Script type">${SCRIPT_TYPES.map(x=>`<button type="button" class="scr-track${x.id==cur?" on":""}" role="tab" aria-selected="${x.id==cur}" onclick="setScriptTrack('${c.id}','${x.id}')">${esc(x.label)}</button>`).join("")}</div>`;
+ const body=`<h4>Opener</h4><p>${fillScript(t.opener,c)}</p><h4>Purpose</h4><p>${fillScript(t.purpose,c)}</p>`
+  +(t.qualify&&t.qualify.length?`<h4>Qualify${t.qualifyNote?` <i>(${esc(t.qualifyNote)})</i>`:""}</h4><ol>${t.qualify.map(q=>`<li>${fillScript(q,c)}</li>`).join("")}</ol>`:"")
+  +`<h4>Objections</h4>${(t.objections||[]).map(o=>`<p><b>${esc(o.title)}:</b> ${fillScript(o.body,c)}${o.follow?"</p><p>"+fillScript(o.follow,c):""}</p>`).join("")}`
+  +`<h4>Close</h4><p>${fillScript(t.close,c)}</p>`;
+ return tog+body}
 function togScript(){const s=$("#scr"),b=$("#scrBtn"),open=s.hidden;s.hidden=!open;b.setAttribute("aria-expanded",open);b.textContent=open?"✕ Script":"📜 Script";if(open)s.scrollIntoView({behavior:"smooth",block:"nearest"})}
 function setOpt(id,v){const c=db.contacts.find(x=>x.id==id);c.optout=v;c.userEdited=true;c.activity.unshift({t:new Date().toISOString(),type:"Note",note:v?"Marked opted out":"Opt-out removed"});save();render();detail(id)}
 function setFU(id){const c=db.contacts.find(x=>x.id==id);c.followup=$("#fu").value;save();render();detail(id)}
