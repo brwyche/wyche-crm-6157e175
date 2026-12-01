@@ -35,7 +35,7 @@ label{display:block;font-size:13px;color:#556;margin:10px 0 4px}
 .hero .bar{width:90px;height:5px;background:var(--g);margin:22px auto 16px;border-radius:3px}
 .hero .sub{font:600 15px system-ui;color:#dbe3f5;position:relative}
 .hero .scroll{margin-top:26px;font:600 13px system-ui;color:#9fb0d6;position:relative}
-.btn.scriptbtn{background:var(--g);color:var(--n);font-weight:700;white-space:nowrap}.script{background:#fff;border-left:4px solid var(--g);border-radius:12px;padding:4px 14px 8px;margin-top:10px;box-shadow:0 1px 3px #0002;font-size:15px;line-height:1.45}.script h4{color:var(--n);margin:12px 0 4px;font-size:14px;text-transform:uppercase;letter-spacing:.04em}.script p{margin:0 0 8px}.script ol{margin:0 0 8px;padding-left:20px}.script li{margin-bottom:4px}.scr-tracks{display:flex;gap:4px;margin:10px 0 8px;background:#e8ecf4;border-radius:12px;padding:4px}.scr-track{flex:1;background:transparent;color:var(--n);border:0;border-radius:9px;padding:8px 4px;font-size:12px;font-weight:700;min-height:40px;line-height:1.15}.scr-track.on{background:var(--n);color:var(--g)}
+.btn.scriptbtn{background:var(--g);color:var(--n);font-weight:700;white-space:nowrap}.script{background:#fff;border-left:4px solid var(--g);border-radius:12px;padding:4px 14px 8px;margin-top:10px;box-shadow:0 1px 3px #0002;font-size:15px;line-height:1.45}.script h4{color:var(--n);margin:12px 0 4px;font-size:14px;text-transform:uppercase;letter-spacing:.04em}.script p{margin:0 0 8px}.script ol{margin:0 0 8px;padding-left:20px}.script li{margin-bottom:4px}.scr-tracks{display:flex;gap:4px;margin:10px 0 8px;background:#e8ecf4;border-radius:12px;padding:4px}.scr-track{flex:1;background:transparent;color:var(--n);border:0;border-radius:9px;padding:8px 4px;font-size:12px;font-weight:700;min-height:40px;line-height:1.15}.scr-track.on{background:var(--n);color:var(--g)}.scr-chans{display:flex;gap:4px;margin:0 0 10px;background:#e8ecf4;border-radius:12px;padding:4px}.scr-chan{flex:1;background:transparent;color:var(--n);border:0;border-radius:9px;padding:8px 2px;font-size:12px;font-weight:700;min-height:40px;line-height:1.15}.scr-chan.on{background:var(--g);color:var(--n)}.scr-doc{margin:4px 0 8px}.scr-subj{margin:0 0 10px;color:var(--n);font-size:15px;line-height:1.4}.scr-subj b{display:block;font-size:12px;letter-spacing:.04em;text-transform:uppercase;margin-bottom:2px}.scr-body{white-space:pre-wrap;margin:0;line-height:1.45}.scr-actions{display:flex;gap:8px;margin:12px 0 6px}.scr-actions a,.scr-actions button{flex:1;text-align:center;border-radius:10px;padding:11px 6px;font-size:14px;font-weight:700;min-height:44px;border:0;text-decoration:none;font-family:inherit}.scr-copy{background:var(--g);color:var(--n)}.scr-open{background:var(--n);color:#fff}.scr-hint{color:#667;font-size:12px;margin:0 0 8px}
 header .brand{display:flex;align-items:center;gap:8px}header .brand img{height:38px}
 </style></head><body>
 <header><div class="brand"><img src="../logo_header.png" alt="Wyche Capital"><h1 style="font-size:15px">CRM</h1></div><div style="display:flex;gap:6px"><button onclick="setToken()" title="Set access key">🔑</button><button onclick="loadLatest(true)" title="Load latest data">⟳</button><button id="addBtn">+ Add</button></div></header>
@@ -111,7 +111,7 @@ modal(`<div class="row" style="align-items:center"><h2 style="margin:0;color:var
 function scrName(c){const p=String(c.principal||"").trim();if(!p||p==c.company)return "there";const f=p.split(/[\s,&\/]+/)[0];return f&&/^[A-Za-z][A-Za-z.'-]*$/.test(f)&&!/llc|inc|group|realty|homes?/i.test(f)?f:"there"}
 function scrArea(c){let a=String(c.metro||c.city||"").trim();a=a.replace(/,?\s+[A-Z]{2}$/,"").replace(/,\s*$/,"").trim();a=a.replace(/\s*;\s*/g," and ");return a}
 function fillScript(s,c){const n=esc(scrName(c)),a=scrArea(c),ar=a?" around "+esc(a):"";return String(s||"").replace(/\[Name\]/g,n).replace(/\[ around area\]/g,ar).replace(/\[area\]/g,a?esc(a):"")}
-/* Script types: add an object here to add a new track. Detection uses detectType on the lead type/header first, then detectCompany on the company name. First match wins. The fallback type (Investor) is used when nothing matches. Placeholders: [Name], [ around area] (dropped when city/metro is missing), [area]. */
+/* Script types: add an object here to add a new track. Detection uses detectType on the lead type/header first, then detectCompany on the company name. First match wins. The fallback type (Investor) is used when nothing matches. Placeholders: [Name], [ around area] (dropped when city/metro is missing), [area]. Add emailSubject, emailBody, voicemail, and text on a type to enable those forms. */
 const SCRIPT_TYPES=[
 {id:"investor",label:"Investor",fallback:true,
 opener:`"Hey [Name], Brandon Wyche with Wyche Capital. How's your day going?" <i>(Pause and match their tone and speed.)</i> "I'll be quick. I work with investors[ around area] on rentals and flips. Are you still picking up properties?"`,
@@ -125,7 +125,15 @@ objections:[
 {title:"I don't buy real estate, I'm a real estate agent",body:`"Got it, you're on the agent side, not buying yourself. That's exactly why I called. Your investor buyers need financing, and that's where I come in. DSCR closes on the rent, in the buyer's LLC, no tax returns, so your deals don't fall apart over a bank. Do you have investor buyers looking right now?"`,follow:`<i>If yes:</i> "Perfect. Would you be open to me being your go-to financing referral for those buyers? I'll keep you in the loop so your deal closes on time."`},
 {title:"We don't own, we just manage",body:`"Got it, you manage for owners, not buying yourself. That's actually why I called. Your owners are the ones I help. When one of them wants to buy another rental, pull cash out, or refi off a bad loan, I'm who you send them to. DSCR closes on the rent, in their LLC, no tax returns. Do you have owners growing their portfolio right now?"`,follow:`<i>If yes:</i> "Perfect. Would you be open to me being your go-to financing referral? Every loan I close is another door you manage."`}
 ],
-close:`"Sounds like it's worth running numbers. Text me the address and price at 283-235-6079 and I'll get them to you today. What's the best email?"`},
+close:`"Sounds like it's worth running numbers. Text me the address and price at 283-235-6079 and I'll get them to you today. What's the best email?"`,
+emailSubject:`Financing for your next rental or flip`,
+emailBody:`Hi [Name],
+
+This is Brandon Wyche with Wyche Capital. I work with investors[ around area] on rental and flip financing. We do DSCR loans that qualify on the rent, up to 100% on flips, and we close in your LLC with no tax returns.
+
+If you already have a lender, that's completely fine — a lot of the people I work with keep theirs and use me when the first one says no or moves too slow. When you have a deal you'd like numbers on, just reply with the address and price and I'll run them for you.`,
+voicemail:`Hi [Name], this is Brandon Wyche with Wyche Capital. I'll be brief. I work with investors[ around area] on rental and flip financing — DSCR loans that qualify on the rent, up to 100% on flips, closed in your LLC with no tax returns. If you have a deal you want numbers on, call me back at 2-8-3, 2-3-5, 6-0-7-9. Again, that's 2-8-3, 2-3-5, 6-0-7-9. Thanks.`,
+text:`Hi [Name], Brandon Wyche with Wyche Capital. I help investors[ around area] with rental and flip financing — DSCR qualifies on the rent, up to 100% on flips, closed in your LLC. If you have a deal you want numbers on, I'm at 283-235-6079. www.wychecapital.com`},
 {id:"realtor",label:"Realtor",
 detectType:["listing agent","listing-agent","realtor","real estate agent","investor agent","buyer's agent","buyers agent","buyer agent","selling agent","realty agent"],
 detectCompany:["real estate agent","realtor","listing agent"],
@@ -139,7 +147,15 @@ objections:[
 {title:"Send me info",body:`"Happy to. What's the best number to text it to so you have it on your next investor offer?"`},
 {title:"Rates are high",body:`"I hear that a lot. That's why you want a quote on the actual deal. Send me the property and I'll show you where the buyer would land."`}
 ],
-close:`"What's the best number to text my info to so you have it on your next investor offer?"`},
+close:`"What's the best number to text my info to so you have it on your next investor offer?"`,
+emailSubject:`Financing for your investor buyers`,
+emailBody:`Hi [Name],
+
+This is Brandon Wyche with Wyche Capital. I work with agents[ around area] whose investor buyers need financing that actually closes. DSCR loans qualify on the rent, close in the buyer's LLC, and don't require tax returns, so a deal doesn't fall apart over a bank.
+
+I know you're on the agent side, not buying yourself — that's why I'm writing. If you have investor buyers looking at rentals or flips, reply here or text me at 283-235-6079 and I'll be a resource for those offers.`,
+voicemail:`Hi [Name], this is Brandon Wyche with Wyche Capital. I'll be brief. I work with agents[ around area] whose investor buyers need financing that closes — DSCR loans that qualify on the rent, in the buyer's LLC, no tax returns. If you have an investor offer coming up, call me back at 2-8-3, 2-3-5, 6-0-7-9. That's 2-8-3, 2-3-5, 6-0-7-9. Thanks.`,
+text:`Hi [Name], Brandon Wyche with Wyche Capital. I help agents[ around area] with financing for investor buyers — DSCR qualifies on the rent, closes in the buyer's LLC, no tax returns. Happy to be a resource on your next investor offer. 283-235-6079 www.wychecapital.com`},
 {id:"pm",label:"Property manager",
 detectType:["property manager","property management","realty management","property mgmt","prop mgmt","prop. mgmt"],
 detectTypeRe:[/^\s*P\.?M\.?s?\s*$/i,/\bP\.?M\.?s?\b/],
@@ -156,9 +172,19 @@ objections:[
 {title:"I've got a lender",body:`"That makes sense. Keep them. I'm usually the backup when the first one says no or moves slow. Your owners can have my number for the next deal."`},
 {title:"Send me info",body:`"Happy to. What's the best number to text it to, and who handles owner questions there?"`}
 ],
-close:`"What's the best number to text my info to, and who handles owner questions there?"`}
+close:`"What's the best number to text my info to, and who handles owner questions there?"`,
+emailSubject:`A financing resource for your owners`,
+emailBody:`Hi [Name],
+
+This is Brandon Wyche with Wyche Capital. I work with property managers[ around area] because the owners you already manage are the investors I help. When one of them wants to buy another rental, pull cash out, or refi, DSCR loans qualify on the rent, close in their LLC, and don't require tax returns. Every loan I close for an owner is another door they can put with you.
+
+I know you manage for owners, not buying yourself — that's actually why I'm writing. If you have owners growing their portfolio, or just want a name on file when one asks about financing, reply here or text me at 283-235-6079.`,
+voicemail:`Hi [Name], this is Brandon Wyche with Wyche Capital. I'll be brief. I work with property managers[ around area] because your owners are the investors I help. DSCR loans qualify on the rent, close in their LLC, no tax returns. If an owner is looking to buy or refi, call me back at 2-8-3, 2-3-5, 6-0-7-9. That's 2-8-3, 2-3-5, 6-0-7-9. Thanks.`,
+text:`Hi [Name], Brandon Wyche with Wyche Capital. I help the owners you manage[ around area] with rental financing — DSCR qualifies on the rent, closes in their LLC, no tax returns. If an owner is looking to buy or refi, I'm at 283-235-6079. www.wychecapital.com`}
 ];
-const scriptTrack={};
+const SCRIPT_EMAIL_SIG="Brandon Wyche\nSenior Loan Broker\nWyche Capital\nP: (283)-235-6079\nwww.wychecapital.com";
+const SCRIPT_CHANS=[["call","Call"],["email","Email"],["vm","Voicemail"],["text","Text"]];
+const scriptTrack={},scriptChannel={};
 function scriptWordsHit(text,words){const t=String(text||"").toLowerCase();return (words||[]).some(w=>w&&t.includes(String(w).toLowerCase()))}
 function scriptReHit(text,res){return (res||[]).some(r=>r.test(String(text||"")))}
 function detectScriptType(c){const typ=c.type||"",co=c.company||"";const types=SCRIPT_TYPES.filter(t=>!t.fallback);
@@ -167,14 +193,40 @@ function detectScriptType(c){const typ=c.type||"",co=c.company||"";const types=S
  return (SCRIPT_TYPES.find(t=>t.fallback)||SCRIPT_TYPES[0]).id}
 function scriptTypeById(id){return SCRIPT_TYPES.find(t=>t.id==id)||SCRIPT_TYPES.find(t=>t.fallback)||SCRIPT_TYPES[0]}
 function currentScriptType(c){return scriptTypeById(scriptTrack[c.id]||detectScriptType(c))}
-function setScriptTrack(id,tid){scriptTrack[id]=tid;const box=document.getElementById("scr"),c=db.contacts.find(x=>x.id==id);if(box&&c)box.innerHTML=scriptHTML(c)}
-function scriptHTML(c){const t=currentScriptType(c),cur=t.id;
+function scriptChannelOf(c){return scriptChannel[c.id]||"call"}
+function setScriptTrack(id,tid){scriptTrack[id]=tid;rerenderScript(id)}
+function setScriptChannel(id,ch){scriptChannel[id]=ch;rerenderScript(id)}
+function rerenderScript(id){const box=document.getElementById("scr"),c=db.contacts.find(x=>x.id==id);if(box&&c)box.innerHTML=scriptHTML(c)}
+function fillPlain(s,c){const n=scrName(c),a=scrArea(c),ar=a?" around "+a:"";return String(s||"").replace(/\[Name\]/g,n).replace(/\[ around area\]/g,ar).replace(/\[area\]/g,a||"")}
+function stripScriptTags(s){return String(s||"").replace(/<[^>]+>/g,"")}
+function emailScriptPlain(c){const t=currentScriptType(c);return fillPlain(t.emailSubject,c)+"\n\n"+fillPlain(t.emailBody,c)+"\n\n"+SCRIPT_EMAIL_SIG}
+function callScriptPlain(c){const t=currentScriptType(c);const out=["OPENER",fillPlain(stripScriptTags(t.opener),c),"","PURPOSE",fillPlain(stripScriptTags(t.purpose),c)];
+ if(t.qualify&&t.qualify.length){out.push("","QUALIFY"+(t.qualifyNote?" ("+t.qualifyNote+")":""));t.qualify.forEach((q,i)=>out.push((i+1)+". "+fillPlain(stripScriptTags(q),c)))}
+ out.push("","OBJECTIONS");(t.objections||[]).forEach(o=>{out.push(o.title+": "+fillPlain(stripScriptTags(o.body),c));if(o.follow)out.push(fillPlain(stripScriptTags(o.follow),c))});
+ out.push("","CLOSE",fillPlain(stripScriptTags(t.close),c));return out.join("\n")}
+function channelScriptPlain(c,ch){const t=currentScriptType(c);if(ch=="email")return emailScriptPlain(c);if(ch=="vm")return fillPlain(t.voicemail,c);if(ch=="text")return fillPlain(t.text,c);return callScriptPlain(c)}
+function mailtoHref(c){const e=firstEmail(c.email),t=currentScriptType(c),sub=fillPlain(t.emailSubject,c),body=fillPlain(t.emailBody,c)+"\n\n"+SCRIPT_EMAIL_SIG;return "mailto:"+(e||"")+"?subject="+encodeURIComponent(sub)+"&body="+encodeURIComponent(body)}
+function smsHref(c){const p=firstPhone(c.phone);return "sms:"+(p||"")+"&body="+encodeURIComponent(fillPlain(currentScriptType(c).text,c))}
+function copyScript(id){const c=db.contacts.find(x=>x.id==id);if(!c)return;const text=channelScriptPlain(c,scriptChannelOf(c)),btn=document.getElementById("scrCopy");
+ const done=()=>{if(btn){btn.textContent="Copied";setTimeout(()=>{if(btn)btn.textContent="Copy"},1500)}};
+ const fallback=()=>{const a=document.createElement("textarea");a.value=text;a.style.position="fixed";a.style.left="-9999px";document.body.appendChild(a);a.select();try{document.execCommand("copy");done()}catch(e){alert("Copy failed")}a.remove()};
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done).catch(fallback);else fallback()}
+function scriptHTML(c){const t=currentScriptType(c),cur=t.id,ch=scriptChannelOf(c);
  const tog=`<div class="scr-tracks" role="tablist" aria-label="Script type">${SCRIPT_TYPES.map(x=>`<button type="button" class="scr-track${x.id==cur?" on":""}" role="tab" aria-selected="${x.id==cur}" onclick="setScriptTrack('${c.id}','${x.id}')">${esc(x.label)}</button>`).join("")}</div>`;
- const body=`<h4>Opener</h4><p>${fillScript(t.opener,c)}</p><h4>Purpose</h4><p>${fillScript(t.purpose,c)}</p>`
+ const chTog=`<div class="scr-chans" role="tablist" aria-label="Script form">${SCRIPT_CHANS.map(([id,lab])=>`<button type="button" class="scr-chan${id==ch?" on":""}" role="tab" aria-selected="${id==ch}" onclick="setScriptChannel('${c.id}','${id}')">${lab}</button>`).join("")}</div>`;
+ let body="";
+ if(ch=="email"){body=`<div class="scr-doc"><div class="scr-subj"><b>Subject</b>${esc(fillPlain(t.emailSubject,c))}</div><div class="scr-body">${esc(fillPlain(t.emailBody,c)+"\n\n"+SCRIPT_EMAIL_SIG)}</div></div><p class="scr-hint">Nothing is sent until you send it in Mail.</p>`}
+ else if(ch=="vm"){body=`<div class="scr-doc"><div class="scr-body">${esc(fillPlain(t.voicemail,c))}</div></div><p class="scr-hint">About 20–30 seconds. Say the number slowly both times.</p>`}
+ else if(ch=="text"){body=`<div class="scr-doc"><div class="scr-body">${esc(fillPlain(t.text,c))}</div></div><p class="scr-hint">Nothing is sent until you send it in Messages.</p>`}
+ else {body=`<h4>Opener</h4><p>${fillScript(t.opener,c)}</p><h4>Purpose</h4><p>${fillScript(t.purpose,c)}</p>`
   +(t.qualify&&t.qualify.length?`<h4>Qualify${t.qualifyNote?` <i>(${esc(t.qualifyNote)})</i>`:""}</h4><ol>${t.qualify.map(q=>`<li>${fillScript(q,c)}</li>`).join("")}</ol>`:"")
   +`<h4>Objections</h4>${(t.objections||[]).map(o=>`<p><b>${esc(o.title)}:</b> ${fillScript(o.body,c)}${o.follow?"</p><p>"+fillScript(o.follow,c):""}</p>`).join("")}`
-  +`<h4>Close</h4><p>${fillScript(t.close,c)}</p>`;
- return tog+body}
+  +`<h4>Close</h4><p>${fillScript(t.close,c)}</p>`}
+ const actions=`<div class="scr-actions"><button type="button" class="scr-copy" id="scrCopy" onclick="copyScript('${c.id}')">Copy</button>`
+  +(ch=="email"?`<a class="scr-open" href="${esc(mailtoHref(c))}">Open in mail</a>`:"")
+  +(ch=="text"?`<a class="scr-open" href="${esc(smsHref(c))}">Open in Messages</a>`:"")
+  +`</div>`;
+ return tog+chTog+body+actions}
 function togScript(){const s=$("#scr"),b=$("#scrBtn"),open=s.hidden;s.hidden=!open;b.setAttribute("aria-expanded",open);b.textContent=open?"✕ Script":"📜 Script";if(open)s.scrollIntoView({behavior:"smooth",block:"nearest"})}
 function setOpt(id,v){const c=db.contacts.find(x=>x.id==id);c.optout=v;c.userEdited=true;c.activity.unshift({t:new Date().toISOString(),type:"Note",note:v?"Marked opted out":"Opt-out removed"});save();render();detail(id)}
 function setFU(id){const c=db.contacts.find(x=>x.id==id);c.followup=$("#fu").value;save();render();detail(id)}
