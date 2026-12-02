@@ -75,13 +75,13 @@ let tab="today",F={q:"",city:"",stage:"",type:"",pipe:"",showOpt:false};
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const today=()=>new Date().toLocaleDateString("en-CA");
 const AFF_TYPES=["Property manager","Realtor","Investor","Lender","Other"];
-const DEFAULT_AFFILIATES=[{id:"aff-paul-glenn",name:"Paul Glenn",company:"",phone:"(513) 617-9679",email:"",type:"Other",terms:"sends referrals and deals",added:"2026-12-01",notes:"Investor-referral partner",activity:[],deals:[]},{id:"aff-anthony-weish",name:"Anthony Weish",company:"AJW Property Services",phone:"513-383-8798",email:"ajwpropertyservicesllc@gmail.com",type:"Other",terms:"",added:"2026-12-02",notes:"",activity:[],deals:[]}];
+const DEFAULT_AFFILIATES=[{id:"aff-paul-glenn",name:"Paul Glenn",company:"",phone:"(513) 617-9679",email:"",type:"Other",terms:"sends referrals and deals",added:"2026-12-01",notes:"Investor-referral partner",activity:[],deals:[]},{id:"aff-anthony-weish",name:"Anthony Wyche",company:"AJW Property Services",phone:"513-383-8798",email:"ajwpropertyservicesllc@gmail.com",type:"Other",terms:"",added:"2026-12-02",notes:"",activity:[],deals:[]}];
 const AFF_COMMISSIONS=["15%","25%","50%"];
 const ACTIVE_STAGES=["Outreach Ready","Contacted","Responded","Qualified","Scenario/Offer Prepared","Active Deal"];
 function digs(p){return String(p||"").replace(/\D/g,"").replace(/^1(?=\d{10}$)/,"")}
 function ensureAff(){if(!Array.isArray(db.affiliates))db.affiliates=[];if(!Array.isArray(db.affSkipped))db.affSkipped=[];
  db.affiliates.forEach(a=>{if(!a.id)a.id="aff"+Date.now();if(!Array.isArray(a.activity))a.activity=[];if(!Array.isArray(a.deals))a.deals=[];if(!a.added)a.added=today();if(a.notes==null)a.notes=""});
- DEFAULT_AFFILIATES.forEach(def=>{if(db.affSkipped.includes(def.id))return;const dp=digs(def.phone);const hit=db.affiliates.find(a=>a.id==def.id||(dp&&digs(a.phone)==dp));if(!hit)db.affiliates.push(JSON.parse(JSON.stringify(def)))})}
+ DEFAULT_AFFILIATES.forEach(def=>{if(db.affSkipped.includes(def.id))return;const dp=digs(def.phone);const hit=db.affiliates.find(a=>a.id==def.id||(dp&&digs(a.phone)==dp));if(!hit)db.affiliates.push(JSON.parse(JSON.stringify(def)))});db.affiliates.forEach(a=>{if(a.name=="Anthony Weish")a.name="Anthony Wyche"})}
 function getAff(id){return (db.affiliates||[]).find(a=>a.id==id)}
 function affName(a){return a?String(a.name||a.company||"Affiliate").trim()||"Affiliate":""}
 function affLeads(id){return db.contacts.filter(c=>c.referredBy==id)}
