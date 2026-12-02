@@ -178,7 +178,7 @@ function ensureLenders(){if(!Array.isArray(db.lenders))db.lenders=[];if(!Array.i
 function mergeLenders(seed){if(!Array.isArray(seed))return false;ensureLenders();let ch=false;
  seed.forEach(s=>{if(!s||!s.id||db.lenderSkipped.includes(s.id))return;const i=db.lenders.findIndex(l=>l.id==s.id);
   if(i<0){db.lenders.push(JSON.parse(JSON.stringify(s)));ch=true}
-  else if(!db.lenders[i].userEdited&&(s.rev||0)>(db.lenders[i].rev||0)){db.lenders[i]=JSON.parse(JSON.stringify(s));ch=true}});
+  else if((s.rev||0)>(db.lenders[i].rev||0)){const ex=db.lenders[i];if(!ex.userEdited){db.lenders[i]=JSON.parse(JSON.stringify(s));ch=true}else if(Array.isArray(s.forceFields)&&s.forceFields.length){s.forceFields.forEach(f=>{ex[f]=s[f]});ex.rev=s.rev;ch=true}}});
  return ch}
 function getLender(id){return (db.lenders||[]).find(l=>l.id==id)}
 function lenderUrl(u){u=String(u||"").trim();if(!u)return"";if(/^https?:\/\//i.test(u))return u;if(/^[\w-]+(\.[\w-]+)+(\/|$)/.test(u))return"https://"+u;return""}
