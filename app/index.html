@@ -50,6 +50,15 @@ label{display:block;font-size:13px;color:#556;margin:10px 0 4px}
 .pick-list button:last-child{border-bottom:0}
 .leadrow{padding:10px 0;border-bottom:1px solid #eef;min-height:44px}
 header .brand{display:flex;align-items:center;gap:8px}header .brand img{height:38px}
+.lchips{display:flex;gap:6px;overflow-x:auto;padding:0 0 10px;margin:0 -12px;padding-left:12px;padding-right:12px;-webkit-overflow-scrolling:touch}
+.lchips button{flex:0 0 auto;background:#e8ecf4;color:var(--n);border:0;border-radius:20px;padding:10px 14px;font-size:14px;font-weight:700;min-height:44px;white-space:nowrap}
+.lchips button.on{background:var(--n);color:var(--g)}
+.lhead{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.lhead h3{font-size:17px;line-height:1.25}
+.lpill{flex:0 0 auto;color:#fff;border-radius:12px;padding:3px 9px;font-size:12px;font-weight:700;white-space:nowrap;margin-top:1px}
+.lfact{font-size:14px;line-height:1.35;margin-top:5px;color:#1b1f2a}.lfact b{color:var(--n);font-size:12px;text-transform:uppercase;letter-spacing:.03em;margin-right:4px}
+.lrow{padding:8px 0;border-bottom:1px solid #eef;font-size:15px;line-height:1.4}.lrow:last-child{border-bottom:0}.lrow>b{display:block;color:var(--n);font-size:12px;text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}.lrow a{color:#1a4fb0;word-break:break-all}
+.lcard .lfact{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+nav button{font-size:11px;padding:10px 0}nav button b{font-size:19px}
 </style></head><body>
 <header><div class="brand"><img src="../logo_header.png" alt="Wyche Capital"><h1 style="font-size:15px">CRM</h1></div><div style="display:flex;gap:6px"><button onclick="setToken()" title="Set access key">🔑</button><button onclick="loadLatest(true)" title="Load latest data">⟳</button><button id="addBtn">+ Add</button></div></header>
 <main id="main"></main>
@@ -68,7 +77,7 @@ function migrate(SD){SD=SD||SEED;if((db.version||1)>=SD.version)return false;
  const names=new Set(keep.map(c=>(c.company||"").toLowerCase().split("(")[0].trim()));
  const sdIds=new Set(SD.contacts.map(n=>n.id));SD.contacts.forEach(n=>{const k=(n.company||"").toLowerCase().split("(")[0].trim(),ex=keep.find(c=>c.id==n.id)||(k?keep.find(c=>!sdIds.has(c.id)&&(c.company||"").toLowerCase().split("(")[0].trim()==k):null);if(ex){["phone","email","source","allsources","verified","confidence","pipeline","principal","indicators","score"].forEach(f=>{if(!ex[f]&&n[f])ex[f]=n[f]});if(n.kind=="partner")ex.kind="partner"}else keep.push(JSON.parse(JSON.stringify(n)))});
  keep.forEach(c=>{if(!Array.isArray(c.loans))c.loans=c.loans?[String(c.loans)]:[];if(!Array.isArray(c.activity))c.activity=[]});
- const affKeep=Array.isArray(db.affiliates)?db.affiliates:[],skipKeep=Array.isArray(db.affSkipped)?db.affSkipped:[];db={version:SD.version,contacts:keep,events:db.events&&db.events.length?db.events:SD.events,affiliates:affKeep,affSkipped:skipKeep};return true}
+ const affKeep=Array.isArray(db.affiliates)?db.affiliates:[],skipKeep=Array.isArray(db.affSkipped)?db.affSkipped:[];db={version:SD.version,contacts:keep,events:db.events&&db.events.length?db.events:SD.events,affiliates:affKeep,affSkipped:skipKeep,lenders:Array.isArray(db.lenders)?db.lenders:[],lenderSkipped:Array.isArray(db.lenderSkipped)?db.lenderSkipped:[]};return true}
 migrate();
 const save=()=>localStorage.setItem(KEY,JSON.stringify(db));
 let tab="today",F={q:"",city:"",stage:"",type:"",pipe:"",showOpt:false};
@@ -159,9 +168,69 @@ function setRef(leadId,affId){const c=db.contacts.find(x=>x.id==leadId),a=getAff
 function clearRef(leadId){const c=db.contacts.find(x=>x.id==leadId);if(!c)return;const a=getAff(c.referredBy);if(a)a.activity.unshift({t:new Date().toISOString(),type:"Note",note:"Removed referral of "+(c.company||c.principal||"a lead")});c.referredBy="";c.userEdited=true;c.activity.unshift({t:new Date().toISOString(),type:"Note",note:"Cleared referred-by"});save();render();detail(leadId)}
 function togSentRef(){const w=$("#sentRefWrap");if(w)w.hidden=$("#at").value!="Sent referral"}
 function sentRefWrapHTML(){const opts=(db.affiliates||[]).map(a=>`<option value="${a.id}">${esc(affName(a))}${a.company?" · "+esc(a.company):""}</option>`).join("");return`<div id="sentRefWrap" hidden><label>Affiliate</label><select id="sentAff"><option value="">Choose affiliate…</option>${opts}</select></div>`}
-ensureAff();save();
+/* ===== Lenders directory (internal; seed data comes from the private data.json) ===== */
+const LENDER_TYPES=["DSCR","Fix & Flip","Bridge","New Construction","Mixed-use/Commercial","Equipment","Private"];
+const LENDER_STATUS=["Active partner","Application started","Applied, pending","Lending contact","Researching"];
+const LSTAT_COLOR={"Active partner":"#1e7a46","Application started":"#b36b00","Applied, pending":"#b36b00","Lending contact":"#2d5db3","Researching":"#667"};
+let LF={q:"",type:"",status:""};
+function ensureLenders(){if(!Array.isArray(db.lenders))db.lenders=[];if(!Array.isArray(db.lenderSkipped))db.lenderSkipped=[];
+ db.lenders.forEach(l=>{if(!l.id)l.id="len"+Date.now()+Math.random().toString(36).slice(2,6);if(!Array.isArray(l.types))l.types=[]})}
+function mergeLenders(seed){if(!Array.isArray(seed))return false;ensureLenders();let ch=false;
+ seed.forEach(s=>{if(!s||!s.id||db.lenderSkipped.includes(s.id))return;const i=db.lenders.findIndex(l=>l.id==s.id);
+  if(i<0){db.lenders.push(JSON.parse(JSON.stringify(s)));ch=true}
+  else if(!db.lenders[i].userEdited&&(s.rev||0)>(db.lenders[i].rev||0)){db.lenders[i]=JSON.parse(JSON.stringify(s));ch=true}});
+ return ch}
+function getLender(id){return (db.lenders||[]).find(l=>l.id==id)}
+function lenderUrl(u){u=String(u||"").trim();if(!u)return"";if(/^https?:\/\//i.test(u))return u;if(/^[\w-]+(\.[\w-]+)+(\/|$)/.test(u))return"https://"+u;return""}
+function lenderTel(p){const m=String(p||"").match(/\+?[\d(][\d\s().-]{8,}\d/);return m?m[0].replace(/[^\d+]/g,""):""}
+function lenderFiltered(){const q=LF.q.toLowerCase().trim();
+ return (db.lenders||[]).filter(l=>(!LF.type||(l.types||[]).includes(LF.type))&&(!LF.status||l.status==LF.status)&&(!q||JSON.stringify(l).toLowerCase().includes(q)))
+ .sort((a,b)=>LENDER_STATUS.indexOf(a.status)-LENDER_STATUS.indexOf(b.status)||String(a.name).localeCompare(String(b.name)))}
+function lenderPill(s){return`<span class="lpill" style="background:${LSTAT_COLOR[s]||"#667"}">${esc(s||"—")}</span>`}
+function lenderCard(l){const tel=lenderTel(l.phone),em=String(l.email||"").trim(),url=lenderUrl(l.portal);
+ const facts=[["Size",l.loanSize],["LTV/LTC",l.ltv],["Credit",l.credit]].filter(x=>x[1]).map(x=>`<div class="lfact"><b>${x[0]}</b> ${esc(x[1])}</div>`).join("");
+ return `<div class="card lcard"><div onclick="lenderDetail('${l.id}')"><div class="lhead"><h3>${esc(l.name)}</h3>${lenderPill(l.status)}</div>
+<div class="muted">${[l.contact,l.email].filter(Boolean).map(esc).join(" · ")||"No contact on file"}</div>
+<div>${(l.types||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>${facts}${l.brokerComp?`<div class="lfact"><b>Broker comp</b> ${esc(l.brokerComp)}</div>`:""}</div>
+<select aria-label="Status" onchange="setLenderStatus('${l.id}',this.value)" style="margin-top:8px">${LENDER_STATUS.map(s=>`<option ${s==l.status?"selected":""}>${s}</option>`).join("")}</select>
+<div class="acts"><a class="${tel?"":"off"}" href="tel:${tel}">📞 Call</a><a class="${em?"":"off"}" href="mailto:${esc(em.split(/[;,\s]/)[0])}">✉️ Email</a><a class="${url?"":"off"}" href="${esc(url)}" target="_blank" rel="noopener">🔗 Portal</a></div></div>`}
+function lendersHTML(){const L=lenderFiltered(),all=db.lenders||[];
+ const chip=(v,l)=>`<button type="button" class="${LF.type==v?"on":""}" onclick="LF.type='${v}';render()">${l}</button>`;
+ const counts=LENDER_STATUS.map(s=>[s,all.filter(l=>l.status==s).length]).filter(x=>x[1]);
+ return `<div class="lchips">${chip("","All")}${LENDER_TYPES.map(t=>chip(t,t)).join("")}</div>
+<div class="filters" style="grid-template-columns:1fr 1fr"><input placeholder="Search lenders…" value="${esc(LF.q)}" oninput="LF.q=this.value;debL()" style="grid-column:1/-1">
+<select onchange="LF.status=this.value;render()"><option value="">All statuses</option>${LENDER_STATUS.map(s=>`<option ${s==LF.status?"selected":""}>${s}</option>`).join("")}</select>
+<button class="btn gold" onclick="editLender(null)">+ New lender</button></div>
+<div class="muted" style="margin:0 2px 8px">${L.length} of ${all.length} lenders${counts.length?" · "+counts.map(x=>x[1]+" "+x[0].toLowerCase()).join(" · "):""}</div>`+
+ (L.map(lenderCard).join("")||`<div class="card muted">${all.length?"No lenders match.":"No lenders loaded yet. Tap 🔑 to connect your access key and load the lender directory, or tap + New lender to add one."}</div>`)}
+let dtL;function debL(){clearTimeout(dtL);dtL=setTimeout(()=>{render();const i=$(".filters input");if(i){i.focus();i.setSelectionRange(99,99)}},300)}
+function setLenderStatus(id,s){const l=getLender(id);if(l&&l.status!=s){l.status=s;l.userEdited=true;save();render()}}
+function lenderRow(k,v,link){if(!String(v||"").trim())return"";return`<div class="lrow"><b>${k}</b><div>${link||esc(v).replace(/\n/g,"<br>")}</div></div>`}
+function lenderDetail(id){const l=getLender(id);if(!l)return;const tel=lenderTel(l.phone),em=String(l.email||"").trim(),url=lenderUrl(l.portal);
+ modal(`<div class="row" style="align-items:center"><h2 style="margin:0;color:var(--n)">${esc(l.name)}</h2><button class="btn" style="flex:0 0 70px" onclick="closeM()">Close</button></div>
+<div style="margin:6px 0">${lenderPill(l.status)} ${(l.types||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>
+<div class="acts"><a class="${tel?"":"off"}" href="tel:${tel}">📞 Call</a><a class="${em?"":"off"}" href="mailto:${esc(em.split(/[;,\s]/)[0])}">✉️ Email</a><a class="${url?"":"off"}" href="${esc(url)}" target="_blank" rel="noopener">🔗 Portal</a></div>
+<div class="card" style="margin-top:12px">${lenderRow("Contact",l.contact)}${lenderRow("Email",l.email,em?`<a href="mailto:${esc(em.split(/[;,\s]/)[0])}">${esc(em)}</a>`:"")}${lenderRow("Phone",l.phone,tel?`<a href="tel:${tel}">${esc(l.phone)}</a>`:"")}${lenderRow("Portal / signup",l.portal,url?`<a href="${esc(url)}" target="_blank" rel="noopener">${esc(l.portal)}</a>`:"")}
+${lenderRow("Programs",l.programs)}${lenderRow("Loan size",l.loanSize)}${lenderRow("LTV / LTC",l.ltv)}${lenderRow("Credit box",l.credit)}${lenderRow("Terms / rates",l.terms)}${lenderRow("Fees",l.fees)}${lenderRow("Broker comp",l.brokerComp)}${lenderRow("Notes",l.notes)}${lenderRow("Added",l.added)}</div>
+<div class="row" style="margin-top:12px"><button class="btn red" onclick="delLender('${l.id}')">Delete</button><button class="btn gold" onclick="editLender('${l.id}')">Edit</button></div>`)}
+function editLender(id){const ex=id?getLender(id):null,isNew=!ex;const l=ex||{id:"len"+Date.now(),name:"",status:"Researching",types:[],programs:"",loanSize:"",ltv:"",credit:"",terms:"",fees:"",brokerComp:"",contact:"",email:"",phone:"",portal:"",notes:"",added:today()};
+ const inp=(k,lab,ph,mode)=>`<label>${lab}</label><input id="ln_${k}" value="${esc(l[k]||"")}" ${ph?`placeholder="${esc(ph)}"`:""} ${mode?`inputmode="${mode}"`:""}>`;
+ const ta=(k,lab)=>`<label>${lab}</label><textarea id="ln_${k}" rows="3">${esc(l[k]||"")}</textarea>`;
+ modal(`<h2 style="color:var(--n);margin-top:0">${isNew?"New":"Edit"} lender</h2>${inp("name","Lender name")}
+<label>Status</label><select id="ln_status">${LENDER_STATUS.map(s=>`<option ${s==l.status?"selected":""}>${s}</option>`).join("")}</select>
+<label>Products</label><div class="chips">${LENDER_TYPES.map(t=>`<label><input type="checkbox" class="ln_t" value="${esc(t)}" ${(l.types||[]).includes(t)?"checked":""}>${esc(t)}</label>`).join("")}</div>
+${ta("programs","Programs")}${inp("loanSize","Loan size","e.g. $75K–$5M")}${inp("ltv","LTV / LTC")}${inp("credit","Credit box","e.g. min FICO 660")}${inp("terms","Terms / rates")}${ta("fees","Fees")}${ta("brokerComp","Broker comp")}
+${inp("contact","Contact person")}${inp("email","Email","","email")}${inp("phone","Phone","","tel")}${inp("portal","Portal / signup URL","https://","url")}${ta("notes","Notes")}
+<div class="row" style="margin-top:12px"><button class="btn" onclick="${isNew?"closeM()":`lenderDetail('${l.id}')`}">Cancel</button><button class="btn gold" id="lnsv">Save</button></div>`);
+ $("#lnsv").onclick=()=>{const name=$("#ln_name").value.trim();if(!name)return alert("Lender name is required");
+  const dup=db.lenders.find(x=>x.id!=l.id&&String(x.name).trim().toLowerCase()==name.toLowerCase());if(dup)return alert("A lender with that name already exists: "+dup.name);
+  l.name=name;l.status=$("#ln_status").value;l.types=[...document.querySelectorAll(".ln_t:checked")].map(x=>x.value);
+  ["programs","loanSize","ltv","credit","terms","fees","brokerComp","contact","email","phone","portal","notes"].forEach(k=>l[k]=$("#ln_"+k).value.trim());
+  l.userEdited=true;if(isNew)db.lenders.push(l);save();render();lenderDetail(l.id)}}
+function delLender(id){const l=getLender(id);if(!l||!confirm("Delete "+l.name+" from your lender list?"))return;db.lenders=db.lenders.filter(x=>x.id!=id);if(!db.lenderSkipped.includes(id))db.lenderSkipped.push(id);save();closeM();render()}
+ensureAff();ensureLenders();save();
 const firstPhone=p=>(p||"").split(/[;,]/)[0].replace(/[^\d+]/g,""),firstEmail=e=>(e||"").split(/[;,]/)[0].trim();
-const TABS=[["today","📅","Today"],["pipeline","📋","Pipeline"],["contacts","👥","Contacts"],["partners","🤝","Partners"],["propb","🏚","Pipeline B"],["dash","📊","Stats"]];
+const TABS=[["today","📅","Today"],["pipeline","📋","Pipeline"],["contacts","👥","Contacts"],["partners","🤝","Partners"],["lenders","🏦","Lenders"],["propb","🏚","Pipeline B"],["dash","📊","Stats"]];
 function nav(){$("#nav").innerHTML=TABS.map(t=>`<button class="${t[0]==tab?"on":""}" onclick="go('${t[0]}')"><b>${t[1]}</b>${t[2]}</button>`).join("")}
 function go(t){tab=t;nav();render();scrollTo(0,0)}
 function card(c,drag){const p=firstPhone(c.phone),e=firstEmail(c.email);const od=c.followup&&c.followup<=today();
@@ -187,6 +256,7 @@ m.innerHTML=`<section class="hero"><div class="kick">Today\'s mindset · ${new D
 else if(tab=="pipeline"){const L=filtered(["prospect","propB"]);m.innerHTML=filters()+`<div class="muted" style="margin:0 2px 8px">Swipe between stages · use the dropdown or drag to move</div><div class="board">${STAGES.map(s=>{const cs=L.filter(c=>c.stage==s);return `<div class="col" data-s="${s}" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="this.classList.remove('over');setStage(event.dataTransfer.getData('id'),'${s}')"><h2>${s}<span>${cs.length}</span></h2>${cs.map(c=>card(c,1)).join("")}</div>`}).join("")}</div>`}
 else if(tab=="contacts"){const L=filtered("prospect");m.innerHTML=filters()+`<button class="btn gold" style="width:100%;margin-bottom:10px" onclick="edit(null,'prospect')">+ New contact</button><div class="muted" style="margin:0 2px 8px">${L.length} shown</div>`+L.map(c=>card(c)).join("")}
 else if(tab=="partners"){m.innerHTML=partnersHTML()}
+else if(tab=="lenders"){m.innerHTML=lendersHTML()}
 else if(tab=="propb"){const L=filtered("propB").sort((a,b)=>(b.score||0)-(a.score||0));m.innerHTML=`<div class="card muted">Pipeline B: properties with possible seller-motivation signals from public county records (Hamilton Co.). Research signals only. DNC/consent unchecked.</div>`+filters()+`<div class="muted" style="margin:0 2px 8px">${L.length} shown · sorted by score</div>`+L.map(c=>card(c)).join("")}
 else if(tab=="events"){m.innerHTML=`<button class="btn gold" style="width:100%;margin-bottom:10px" onclick="editEv(null)">+ New event</button>`+db.events.map(e=>`<div class="card"><h3>${esc(e.name)}</h3><div class="muted">${esc(e.city)}</div><div>${esc(e.schedule)}</div>${e.notes?`<div class="muted">${esc(e.notes)}</div>`:""}<div class="acts">${e.link?`<a href="${esc(e.link)}" target="_blank" rel="noopener">🔗 Event</a>`:""}${e.phone?`<a href="tel:${firstPhone(e.phone)}">📞 Call</a>`:""}<button class="btn" onclick="editEv('${e.id}')">✏️ Edit</button></div></div>`).join("")}
 else{const P=db.contacts.filter(c=>c.kind=="prospect"),d=db.contacts.filter(c=>c.followup&&c.followup<=today()).length;
@@ -196,7 +266,7 @@ m.innerHTML=`<h2 class="sec">Pipeline by stage</h2><div class="stat">${STAGES.ma
 <h2 class="sec">Referrals by affiliate</h2>${affStatsHTML()}<h2 class="sec">Events</h2><button class="btn gold" style="width:100%;margin-bottom:10px" onclick="go('events')">Open REIA events</button>
 <div class="muted">Data version ${db.version||1}</div><div class="row" style="margin:8px 0"><button class="btn gold" onclick="loadLatest(true)">⟳ Load latest data</button><button class="btn red" onclick="forceRefresh()">Force refresh app</button></div><h2 class="sec">Data</h2><div class="card"><div class="row"><button class="btn" onclick="expJSON()">Export JSON</button><button class="btn" onclick="expCSV()">Export CSV</button></div>
 <label>Import JSON or CSV (replaces/merges contacts)</label><input type="file" accept=".json,.csv" onchange="imp(this.files[0])">
-<button class="btn red" style="width:100%;margin-top:12px" onclick="if(confirm('Reset all data to the original list?')){const aff=db.affiliates,sk=db.affSkipped;db=JSON.parse(JSON.stringify(SEED));db.affiliates=aff;db.affSkipped=sk;ensureAff();save();render()}">Reset to original data</button></div>`}}
+<button class="btn red" style="width:100%;margin-top:12px" onclick="if(confirm('Reset all data to the original list?')){const aff=db.affiliates,sk=db.affSkipped,ln=db.lenders,lsk=db.lenderSkipped;db=JSON.parse(JSON.stringify(SEED));db.affiliates=aff;db.affSkipped=sk;db.lenders=ln;db.lenderSkipped=lsk;ensureAff();ensureLenders();save();render()}">Reset to original data</button></div>`}}
 function modal(h){$("#modal").innerHTML=`<div class="modal" onclick="if(event.target==this)closeM()"><div class="sheet">${h}</div></div>`}
 function closeM(){$("#modal").innerHTML=""}
 function detail(id){const c=db.contacts.find(x=>x.id==id),p=firstPhone(c.phone),e=firstEmail(c.email);
@@ -397,11 +467,11 @@ dl("wyche-crm-affiliates-"+today()+".csv",AC.join(",")+"\n"+(db.affiliates||[]).
 function parseCSV(t){const r=[];let row=[],f="",inq=false;for(let i=0;i<t.length;i++){const ch=t[i];if(inq){if(ch=='"'){if(t[i+1]=='"'){f+='"';i++}else inq=false}else f+=ch}else if(ch=='"')inq=true;else if(ch==","){row.push(f);f=""}else if(ch=="\n"||ch=="\r"){if(ch=="\r"&&t[i+1]=="\n")i++;row.push(f);r.push(row);row=[];f=""}else f+=ch}if(f||row.length){row.push(f);r.push(row)}return r.filter(x=>x.some(Boolean))}
 function imp(file){if(!file)return;const rd=new FileReader();rd.onload=()=>{try{if(file.name.endsWith(".json")){const d=JSON.parse(rd.result);if(!Array.isArray(d.contacts))throw"bad file";if(confirm("Replace all data with this file?")){db={version:SEED.version,contacts:d.contacts,events:d.events||[],affiliates:Array.isArray(d.affiliates)?d.affiliates:(db.affiliates||[]),affSkipped:Array.isArray(d.affSkipped)?d.affSkipped:(db.affSkipped||[])};ensureAff();}}
 else{const [h,...rows]=parseCSV(rd.result);let n=0;rows.forEach(r=>{const o={};h.forEach((k,i)=>o[k.trim()]=r[i]||"");if(!o.company)return;n++;db.contacts.push({id:"c"+Date.now()+n,kind:o.kind=="partner"?"partner":"prospect",company:o.company,principal:o.principal||"",city:o.city||"",type:o.type||"",loans:(o.loans||"").split(/;\s*/).filter(l=>LOANS.includes(l)),email:o.email||"",phone:o.phone||"",website:o.website||"",source:o.source||"",stage:STAGES.includes(o.stage)?o.stage:"New",pipeline:o.pipeline=="B"?"B":"A",verified:o.verified||"",confidence:o.confidence||"",optout:/^(true|yes|1)$/i.test(o.optout||""),followup:o.followup||"",notes:o.notes||"",activity:[]})});alert("Added "+n+" contacts")}save();render()}catch(e){alert("Import failed: "+e)}};rd.readAsText(file)}
-$("#addBtn").onclick=()=>{if(tab=="partners"&&partView=="affiliates")editAff(null);else edit(null,tab=="partners"?"partner":"prospect")};
+$("#addBtn").onclick=()=>{if(tab=="lenders")editLender(null);else if(tab=="partners"&&partView=="affiliates")editAff(null);else edit(null,tab=="partners"?"partner":"prospect")};
 const DATA_URL=window.WY_DATA_URL||"data.json",SW_URL=window.WY_SW_URL||"sw.js",SW_SCOPE=window.WY_SW_SCOPE||"./";
 function wyBanner(m){let b=document.getElementById("wyb");if(!m){if(b)b.remove();return}if(!b){b=document.createElement("div");b.id="wyb";b.style.cssText="background:#b3261e;color:#fff;padding:10px 14px;font-size:14px;text-align:center;cursor:pointer";b.onclick=()=>setToken();document.querySelector("header").after(b)}b.textContent=m}
-const TKEY="wycheCRM.token",REPO_API="https://api.github.com/repos/brwyche/wyche-crm-data/contents/data.json?ref=main";function setToken(){const t=prompt("Paste your GitHub access token (stored only on this phone). Leave blank to remove it.",localStorage.getItem(TKEY)||"");if(t===null)return;if(t.trim())localStorage.setItem(TKEY,t.trim());else localStorage.removeItem(TKEY);loadLatest(true)}async function loadLatest(manual){try{const tk=localStorage.getItem(TKEY);if(!tk){wyBanner("Showing saved data (v"+(db.version||0)+"). Tap 🔑 to connect your access key and load the latest leads.");if(manual)setToken();return}const r=await fetch(REPO_API+"&t="+Date.now(),{cache:"no-store",headers:{Authorization:"Bearer "+tk,Accept:"application/vnd.github.raw+json"}});if(r.status==401||r.status==404){wyBanner("Access key rejected (HTTP "+r.status+"). Tap 🔑 to enter a new one.");if(manual)alert("Token rejected (HTTP "+r.status+"). Tap the key button to set a new one.");return}wyBanner("");if(!r.ok)throw r.status;const d=await r.json();
- if((d.version||0)>(db.version||1)){migrate(d);save();render();if(manual)alert("Loaded data version "+d.version+" ("+db.contacts.length+" records). Your edits were kept.")}else if(manual)alert("Already up to date (version "+(db.version||1)+", "+db.contacts.length+" records).")}catch(e){if(manual)alert("Could not load latest data (offline?): "+e)}}
+const TKEY="wycheCRM.token",REPO_API="https://api.github.com/repos/brwyche/wyche-crm-data/contents/data.json?ref=main";function setToken(){const t=prompt("Paste your GitHub access token (stored only on this phone). Leave blank to remove it.",localStorage.getItem(TKEY)||"");if(t===null)return;if(t.trim())localStorage.setItem(TKEY,t.trim());else localStorage.removeItem(TKEY);loadLatest(true)}async function loadLatest(manual){try{const tk=localStorage.getItem(TKEY);if(!tk){wyBanner("Showing saved data (v"+(db.version||0)+"). Tap 🔑 to connect your access key and load the latest leads.");if(manual)setToken();return}const r=await fetch(REPO_API+"&t="+Date.now(),{cache:"no-store",headers:{Authorization:"Bearer "+tk,Accept:"application/vnd.github.raw+json"}});if(r.status==401||r.status==404){wyBanner("Access key rejected (HTTP "+r.status+"). Tap 🔑 to enter a new one.");if(manual)alert("Token rejected (HTTP "+r.status+"). Tap the key button to set a new one.");return}wyBanner("");if(!r.ok)throw r.status;const d=await r.json();const lch=mergeLenders(d.lenders);if(lch)save();
+ if((d.version||0)>(db.version||1)){migrate(d);save();render();if(manual)alert("Loaded data version "+d.version+" ("+db.contacts.length+" records, "+(db.lenders||[]).length+" lenders). Your edits were kept.")}else{if(lch)render();if(manual)alert((lch?"Lender directory updated ("+db.lenders.length+" lenders). ":"")+"Already up to date (version "+(db.version||1)+", "+db.contacts.length+" records).")}}catch(e){if(manual)alert("Could not load latest data (offline?): "+e)}}
 async function forceRefresh(){if(!confirm("Refresh the app? Your saved leads and notes stay on this phone."))return;try{if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}if(window.caches){for(const k of await caches.keys())await caches.delete(k)}}catch(e){}location.replace(location.pathname+"?v="+Date.now())}
 if(false)navigator.serviceWorker.register(SW_URL,{scope:SW_SCOPE,updateViaCache:"none"}).then(r=>r.update()).catch(()=>{});
 loadLatest(false);
