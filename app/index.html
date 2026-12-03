@@ -84,7 +84,7 @@ let tab="today",F={q:"",city:"",stage:"",type:"",pipe:"",showOpt:false};
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const today=()=>new Date().toLocaleDateString("en-CA");
 const AFF_TYPES=["Property manager","Realtor","Investor","Lender","Other"];
-const DEFAULT_AFFILIATES=[{id:"aff-paul-glenn",name:"Paul Glenn",company:"",phone:"(513) 617-9679",email:"",type:"Other",terms:"sends referrals and deals",added:"2026-12-01",notes:"Investor-referral partner",activity:[],deals:[]},{id:"aff-anthony-weish",name:"Anthony Wyche",company:"AJW Property Services",phone:"513-383-8798",email:"ajwpropertyservicesllc@gmail.com",type:"Other",terms:"",added:"2026-12-02",notes:"",activity:[],deals:[]}];
+const DEFAULT_AFFILIATES=[{id:"aff-paul-glenn",name:"Paul Glenn",company:"",phone:"(513) 617-9679",email:"",type:"Other",terms:"sends referrals and deals",added:"2026-12-01",notes:"Investor-referral partner",activity:[],deals:[]},{id:"aff-anthony-weish",name:"Anthony Wyche",company:"AJW Property Services",phone:"513-383-8798",email:"ajwpropertyservicesllc@gmail.com",type:"Other",terms:"",added:"2026-12-02",notes:"",activity:[],deals:[]},{id:"aff-kimora-wyche",name:"Kimora Wyche",company:"",phone:"(513) 687-3926",email:"",type:"Other",terms:"",added:"2026-12-02",notes:"",activity:[],deals:[]}];
 const AFF_COMMISSIONS=["15%","25%","50%"];
 const ACTIVE_STAGES=["Outreach Ready","Contacted","Responded","Qualified","Scenario/Offer Prepared","Active Deal"];
 function digs(p){return String(p||"").replace(/\D/g,"").replace(/^1(?=\d{10}$)/,"")}
