@@ -80,7 +80,7 @@ function migrate(SD){SD=SD||SEED;if((db.version||1)>=SD.version)return false;
  const affKeep=Array.isArray(db.affiliates)?db.affiliates:[],skipKeep=Array.isArray(db.affSkipped)?db.affSkipped:[];db={version:SD.version,contacts:keep,events:db.events&&db.events.length?db.events:SD.events,affiliates:affKeep,affSkipped:skipKeep,lenders:Array.isArray(db.lenders)?db.lenders:[],lenderSkipped:Array.isArray(db.lenderSkipped)?db.lenderSkipped:[],deals:Array.isArray(db.deals)?db.deals:[],dealSkipped:Array.isArray(db.dealSkipped)?db.dealSkipped:[],priceResults:db.priceResults&&typeof db.priceResults=="object"?db.priceResults:{}};return true}
 migrate();
 const save=()=>localStorage.setItem(KEY,JSON.stringify(db));
-let tab="today",F={q:"",city:"",stage:"",type:"",pipe:"",showOpt:false};
+let tab="today",F={q:"",city:"",stage:"",type:"",pipe:"",tag:"",showOpt:false};
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const today=()=>new Date().toLocaleDateString("en-CA");
 const AFF_TYPES=["Property manager","Realtor","Investor","Lender","Other"];
@@ -348,18 +348,20 @@ function go(t){tab=t;nav();render();scrollTo(0,0)}
 function card(c,drag){const p=firstPhone(c.phone),e=firstEmail(c.email);const od=c.followup&&c.followup<=today();
 return `<div class="card" ${drag?`draggable="true" ondragstart="event.dataTransfer.setData('id','${c.id}')"`:""}>
 <div onclick="detail('${c.id}')"><h3>${esc(c.company)}</h3><div class="muted">${esc(c.principal||"—")} · ${esc(c.city)} · ${esc(c.type)}</div>
-<div>${c.pipeline=="B"?`<span class="tag">B · score ${c.score??"?"}</span>`:`<span class="tag" style="background:#dfe6f7">A</span>`}${c.kind=="partner"?`<span class="tag">Referral</span>`:""}${c.loans.map(l=>`<span class="tag">${esc(l)}</span>`).join("")}${c.optout?`<span class="tag" style="background:#b3261e;color:#fff">OPTED OUT</span>`:""}</div>${c.pipeline=="B"?`<div class="muted">${esc(c.indicators)}</div>`:""}${!c.phone&&!c.email?`<div class="muted"><b>Contact not found</b></div>`:""}
+<div>${c.pipeline=="B"?`<span class="tag">B · score ${c.score??"?"}</span>`:`<span class="tag" style="background:#dfe6f7">A</span>`}${c.tag?`<span class="tag">${esc(c.tag)}</span>`:""}${c.kind=="partner"?`<span class="tag">Referral</span>`:""}${c.loans.map(l=>`<span class="tag">${esc(l)}</span>`).join("")}${c.optout?`<span class="tag" style="background:#b3261e;color:#fff">OPTED OUT</span>`:""}</div>${c.pipeline=="B"?`<div class="muted">${esc(c.indicators)}</div>`:""}${!c.phone&&!c.email?`<div class="muted"><b>Contact not found</b></div>`:""}
 ${c.followup?`<div class="muted ${od?"due":""}">Follow-up: ${c.followup}${od?" (due)":""}</div>`:""}</div>
 <select aria-label="Stage" onchange="setStage('${c.id}',this.value)" style="margin-top:8px">${STAGES.map(s=>`<option ${s==c.stage?"selected":""}>${s}</option>`).join("")}</select>
 <div class="acts"><a class="${p?"":"off"}" href="tel:${p}">📞 Call</a><a class="${p?"":"off"}" href="sms:${p}">💬 Text</a><a class="${e?"":"off"}" href="mailto:${esc(e)}">✉️ Email</a></div></div>`}
 function setStage(id,s){const c=db.contacts.find(x=>x.id==id);if(c.stage!=s){c.userEdited=true;c.activity.unshift({t:new Date().toISOString(),type:"Stage",note:c.stage+" → "+s});c.stage=s;save();render()}}
-function filtered(kind){const ks=Array.isArray(kind)?kind:[kind];return db.contacts.filter(c=>ks.includes(c.kind)&&(F.showOpt||!c.optout)&&(!F.pipe||c.pipeline==F.pipe)&&(!F.city||c.city.includes(F.city))&&(!F.stage||c.stage==F.stage)&&(!F.type||c.type.toLowerCase().includes(F.type.toLowerCase()))&&(!F.q||JSON.stringify(c).toLowerCase().includes(F.q.toLowerCase())))}
+function listTags(){const set=new Set();(db.contacts||[]).forEach(c=>{if(c.tag)set.add(String(c.tag))});return [...set].sort((a,b)=>a.localeCompare(b))}
+function filtered(kind){const ks=Array.isArray(kind)?kind:[kind];return db.contacts.filter(c=>ks.includes(c.kind)&&(F.showOpt||!c.optout)&&(!F.pipe||c.pipeline==F.pipe)&&(!F.city||c.city.includes(F.city))&&(!F.stage||c.stage==F.stage)&&(!F.type||c.type.toLowerCase().includes(F.type.toLowerCase()))&&(!F.tag||c.tag==F.tag)&&(!F.q||JSON.stringify(c).toLowerCase().includes(F.q.toLowerCase())))}
 function filters(){const opt=(a,v,l)=>`<option value="">${l}</option>`+a.map(x=>`<option ${x==v?"selected":""}>${x}</option>`).join("");
 return `<div class="filters"><input placeholder="Search…" value="${esc(F.q)}" oninput="F.q=this.value;deb()">
 <select onchange="F.city=this.value;render()">${opt(["Cincinnati","Dayton","Raleigh","Durham"],F.city,"All cities")}</select>
 <select onchange="F.stage=this.value;render()">${opt(STAGES,F.stage,"All stages")}</select>
 <select onchange="F.type=this.value;render()">${opt(["Flipper","Builder","Remodel","Property manag","Cash home buyer","Investor","Single-family","Two-family","Apartments"],F.type,"All types")}</select>
-<select onchange="F.pipe=this.value;render()">${opt(["A","B"],F.pipe,"Pipeline A+B")}</select><label class="muted" style="grid-column:span 2;display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" style="width:auto;min-height:0" ${F.showOpt?"checked":""} onchange="F.showOpt=this.checked;render()">Show opted-out</label></div>`}
+<select onchange="F.pipe=this.value;render()">${opt(["A","B"],F.pipe,"Pipeline A+B")}</select>
+<select onchange="F.tag=this.value;render()">${opt(listTags(),F.tag,"All lists")}</select><label class="muted" style="grid-column:span 2;display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" style="width:auto;min-height:0" ${F.showOpt?"checked":""} onchange="F.showOpt=this.checked;render()">Show opted-out</label></div>`}
 let dt;function deb(){clearTimeout(dt);dt=setTimeout(()=>{render();const i=$(".filters input");i.focus();i.setSelectionRange(99,99)},300)}
 function render(){const m=$("#main");
 if(tab=="today"){const d=db.contacts.filter(c=>c.followup&&c.followup<=today()).sort((a,b)=>a.followup.localeCompare(b.followup));
@@ -434,7 +436,7 @@ function applyNamePlaceholders(s,c,asHtml){const n=scrName(c),en=asHtml&&n?esc(n
 function fillScript(s,c){return applyNamePlaceholders(s,c,true)}
 function fillPlain(s,c){return applyNamePlaceholders(s,c,false)}
 function scrArea(c){let a=String(c.metro||c.city||"").trim();a=a.replace(/,?\s+[A-Z]{2}$/,"").replace(/,\s*$/,"").trim();a=a.replace(/\s*;\s*/g," and ");return a}
-/* Script types: add an object here to add a new track. Detection uses detectType on the lead type/header first, then detectCompany on the company name. First match wins. The fallback type (Investor) is used when nothing matches. Placeholders: [Name], [ around area] (dropped when city/metro is missing), [area]. Add emailSubject, emailBody, voicemail, and text on a type to enable those forms. */
+/* Script types: add an object here to add a new track. Detection uses detectTag/detectSource first (list or source), then detectType on the lead type/header, then detectCompany on the company name. First match wins. The fallback type (Investor) is used when nothing matches. Placeholders: [Name], [ around area] (dropped when city/metro is missing), [area]. Add a *Unnamed field (textUnnamed, emailBodyUnnamed, etc.) for the no-first-name variant. Add emailSubject, emailBody, voicemail, and text on a type to enable those forms. */
 const SCRIPT_TYPES=[
 {id:"investor",label:"Investor",fallback:true,
 opener:`"Hey [Name], Brandon Wyche with Wyche Capital. How's your day going?" <i>(Pause and match their tone and speed.)</i> "I'll be quick. I work with investors[ around area] on rentals and flips. Are you still picking up properties?"`,
@@ -457,6 +459,38 @@ This is Brandon Wyche with Wyche Capital. I work with investors[ around area] on
 If you already have a lender, that's completely fine — a lot of the people I work with keep theirs and use me when the first one says no or moves too slow. When you have a deal you'd like numbers on, just reply with the address and price and I'll run them for you.`,
 voicemail:`Hi [Name], this is Brandon Wyche with Wyche Capital. I'll be brief. I work with investors[ around area] on rental and flip financing — DSCR loans that qualify on the rent, up to 100% on flips, closed in your LLC with no tax returns. If you have a deal you want numbers on, call me back at 2-8-3, 2-3-5, 6-0-7-9. Again, that's 2-8-3, 2-3-5, 6-0-7-9. Thanks.`,
 text:`Hi [Name], Brandon Wyche with Wyche Capital. I help investors[ around area] with rental and flip financing — DSCR qualifies on the rent, up to 100% on flips, closed in your LLC. If you have a deal you want numbers on, I'm at 283-235-6079. www.wychecapital.com`},
+{id:"madtree",label:"MadTree",
+detectTag:["MadTree"],
+opener:`"Hey [Name], it's Brandon with Wyche Capital. Great meeting you at the MadTree networking event tonight!"`,
+openerUnnamed:`"Hey, it's Brandon with Wyche Capital. We connected at the MadTree networking event tonight!"`,
+purpose:`"We fund real estate investors and businesses: DSCR rentals, fix-and-flips, cash-out refis and business capital. If you have a deal or project coming up, I'd love to help."`,
+qualifyNote:"pace them and follow what they say",
+qualify:[`"Are you buying, listing, or working on a project right now?"`,`"Got it. What's the next one look like?"`],
+objections:[
+{title:"I've got a lender",body:`"That makes sense. A lot of the people I work with keep theirs and use me when the first one says no or moves slow. I'm happy to be a backup."`},
+{title:"Send me info",body:`"Happy to. I'll text my card — if a deal or project comes up, just reach out."`}
+],
+close:`"I've got my card on the text. If you have a deal or project coming up, I'm at 283-235-6079. www.wychecapital.com"`,
+emailSubject:`Great meeting you at MadTree tonight`,
+emailSubjectUnnamed:`Great connecting at MadTree tonight`,
+emailBody:`Hi [Name],
+
+It's Brandon with Wyche Capital. Great meeting you at the MadTree networking event tonight!
+
+We fund real estate investors and businesses: DSCR rentals, fix-and-flips, cash-out refis and business capital. If you have a deal or project coming up, I'd love to help.
+
+www.wychecapital.com`,
+emailBodyUnnamed:`Hey,
+
+It's Brandon with Wyche Capital. We connected at the MadTree networking event tonight!
+
+We fund real estate investors and businesses: DSCR rentals, fix-and-flips, cash-out refis and business capital. If you have a deal or project coming up, I'd love to help.
+
+www.wychecapital.com`,
+voicemail:`Hi [Name], this is Brandon with Wyche Capital. Great meeting you at MadTree tonight. We fund real estate investors and businesses — DSCR rentals, fix-and-flips, cash-out refis and business capital. If you have a deal or project coming up, call me back at 2-8-3, 2-3-5, 6-0-7-9. That's 2-8-3, 2-3-5, 6-0-7-9. Thanks.`,
+voicemailUnnamed:`Hey, this is Brandon with Wyche Capital. We connected at MadTree tonight. We fund real estate investors and businesses — DSCR rentals, fix-and-flips, cash-out refis and business capital. If you have a deal or project coming up, call me back at 2-8-3, 2-3-5, 6-0-7-9. That's 2-8-3, 2-3-5, 6-0-7-9. Thanks.`,
+text:`Hey [Name], it's Brandon with Wyche Capital. Great meeting you at the MadTree networking event tonight! I've attached my contact card. We fund real estate investors and businesses: DSCR rentals, fix-and-flips, cash-out refis and business capital. If you have a deal or project coming up, I'd love to help. www.wychecapital.com`,
+textUnnamed:`Hey, it's Brandon with Wyche Capital. We connected at the MadTree networking event tonight! I've attached my contact card. We fund real estate investors and businesses: DSCR rentals, fix-and-flips, cash-out refis and business capital. If you have a deal or project coming up, I'd love to help. www.wychecapital.com`},
 {id:"realtor",label:"Realtor",
 detectType:["listing agent","listing-agent","realtor","real estate agent","investor agent","buyer's agent","buyers agent","buyer agent","selling agent","realty agent"],
 detectCompany:["real estate agent","realtor","listing agent"],
@@ -510,7 +544,8 @@ const SCRIPT_CHANS=[["call","Call"],["email","Email"],["vm","Voicemail"],["text"
 const scriptTrack={},scriptChannel={};
 function scriptWordsHit(text,words){const t=String(text||"").toLowerCase();return (words||[]).some(w=>w&&t.includes(String(w).toLowerCase()))}
 function scriptReHit(text,res){return (res||[]).some(r=>r.test(String(text||"")))}
-function detectScriptType(c){const typ=c.type||"",co=c.company||"";const types=SCRIPT_TYPES.filter(t=>!t.fallback);
+function detectScriptType(c){const typ=c.type||"",co=c.company||"",tag=c.tag||"",src=c.source||"";const types=SCRIPT_TYPES.filter(t=>!t.fallback);
+ for(const t of types){if(scriptWordsHit(tag,t.detectTag)||scriptReHit(tag,t.detectTagRe)||scriptWordsHit(src,t.detectSource)||scriptReHit(src,t.detectSourceRe))return t.id}
  for(const t of types){if(scriptWordsHit(typ,t.detectType)||scriptReHit(typ,t.detectTypeRe))return t.id}
  for(const t of types){if(scriptWordsHit(co,t.detectCompany)||scriptReHit(co,t.detectCompanyRe))return t.id}
  return (SCRIPT_TYPES.find(t=>t.fallback)||SCRIPT_TYPES[0]).id}
@@ -521,14 +556,15 @@ function setScriptTrack(id,tid){scriptTrack[id]=tid;rerenderScript(id)}
 function setScriptChannel(id,ch){scriptChannel[id]=ch;rerenderScript(id)}
 function rerenderScript(id){const box=document.getElementById("scr"),c=db.contacts.find(x=>x.id==id);if(box&&c)box.innerHTML=scriptHTML(c)}
 function stripScriptTags(s){return String(s||"").replace(/<[^>]+>/g,"")}
-function emailScriptPlain(c){const t=currentScriptType(c);return fillPlain(t.emailSubject,c)+"\n\n"+fillPlain(t.emailBody,c)+"\n\n"+SCRIPT_EMAIL_SIG}
-function callScriptPlain(c){const t=currentScriptType(c);const out=["OPENER",fillPlain(stripScriptTags(t.opener),c),"","PURPOSE",fillPlain(stripScriptTags(t.purpose),c)];
+function emailScriptPlain(c){const t=currentScriptType(c);return fillPlain(scriptField(t,c,"emailSubject"),c)+"\n\n"+fillPlain(scriptField(t,c,"emailBody"),c)+"\n\n"+SCRIPT_EMAIL_SIG}
+function callScriptPlain(c){const t=currentScriptType(c);const out=["OPENER",fillPlain(stripScriptTags(scriptField(t,c,"opener")),c),"","PURPOSE",fillPlain(stripScriptTags(scriptField(t,c,"purpose")),c)];
  if(t.qualify&&t.qualify.length){out.push("","QUALIFY"+(t.qualifyNote?" ("+t.qualifyNote+")":""));t.qualify.forEach((q,i)=>out.push((i+1)+". "+fillPlain(stripScriptTags(q),c)))}
  out.push("","OBJECTIONS");(t.objections||[]).forEach(o=>{out.push(o.title+": "+fillPlain(stripScriptTags(o.body),c));if(o.follow)out.push(fillPlain(stripScriptTags(o.follow),c))});
  out.push("","CLOSE",fillPlain(stripScriptTags(t.close),c));return out.join("\n")}
-function channelScriptPlain(c,ch){const t=currentScriptType(c);if(ch=="email")return emailScriptPlain(c);if(ch=="vm")return fillPlain(t.voicemail,c);if(ch=="text")return fillPlain(t.text,c);return callScriptPlain(c)}
-function mailtoHref(c){const e=firstEmail(c.email),t=currentScriptType(c),sub=fillPlain(t.emailSubject,c),body=fillPlain(t.emailBody,c)+"\n\n"+SCRIPT_EMAIL_SIG;return "mailto:"+(e||"")+"?subject="+encodeURIComponent(sub)+"&body="+encodeURIComponent(body)}
-function smsHref(c){const p=firstPhone(c.phone);return "sms:"+(p||"")+"&body="+encodeURIComponent(fillPlain(currentScriptType(c).text,c))}
+function scriptField(t,c,field){const u=field+"Unnamed";return (!scrName(c)&&t[u]!=null)?t[u]:t[field]}
+function channelScriptPlain(c,ch){const t=currentScriptType(c);if(ch=="email")return emailScriptPlain(c);if(ch=="vm")return fillPlain(scriptField(t,c,"voicemail"),c);if(ch=="text")return fillPlain(scriptField(t,c,"text"),c);return callScriptPlain(c)}
+function mailtoHref(c){const e=firstEmail(c.email),t=currentScriptType(c),sub=fillPlain(scriptField(t,c,"emailSubject"),c),body=fillPlain(scriptField(t,c,"emailBody"),c)+"\n\n"+SCRIPT_EMAIL_SIG;return "mailto:"+(e||"")+"?subject="+encodeURIComponent(sub)+"&body="+encodeURIComponent(body)}
+function smsHref(c){const p=firstPhone(c.phone);return "sms:"+(p||"")+"&body="+encodeURIComponent(fillPlain(scriptField(currentScriptType(c),c,"text"),c))}
 function copyScript(id){const c=db.contacts.find(x=>x.id==id);if(!c)return;const text=channelScriptPlain(c,scriptChannelOf(c)),btn=document.getElementById("scrCopy");
  const done=()=>{if(btn){btn.textContent="Copied";setTimeout(()=>{if(btn)btn.textContent="Copy"},1500)}};
  const fallback=()=>{const a=document.createElement("textarea");a.value=text;a.style.position="fixed";a.style.left="-9999px";document.body.appendChild(a);a.select();try{document.execCommand("copy");done()}catch(e){alert("Copy failed")}a.remove()};
@@ -537,13 +573,13 @@ function scriptHTML(c){const t=currentScriptType(c),cur=t.id,ch=scriptChannelOf(
  const tog=`<div class="scr-tracks" role="tablist" aria-label="Script type">${SCRIPT_TYPES.map(x=>`<button type="button" class="scr-track${x.id==cur?" on":""}" role="tab" aria-selected="${x.id==cur}" onclick="setScriptTrack('${c.id}','${x.id}')">${esc(x.label)}</button>`).join("")}</div>`;
  const chTog=`<div class="scr-chans" role="tablist" aria-label="Script form">${SCRIPT_CHANS.map(([id,lab])=>`<button type="button" class="scr-chan${id==ch?" on":""}" role="tab" aria-selected="${id==ch}" onclick="setScriptChannel('${c.id}','${id}')">${lab}</button>`).join("")}</div>`;
  let body="";
- if(ch=="email"){body=`<div class="scr-doc"><div class="scr-subj"><b>Subject</b>${esc(fillPlain(t.emailSubject,c))}</div><div class="scr-body">${esc(fillPlain(t.emailBody,c)+"\n\n"+SCRIPT_EMAIL_SIG)}</div></div><p class="scr-hint">Nothing is sent until you send it in Mail.</p>`}
- else if(ch=="vm"){body=`<div class="scr-doc"><div class="scr-body">${esc(fillPlain(t.voicemail,c))}</div></div><p class="scr-hint">About 20–30 seconds. Say the number slowly both times.</p>`}
- else if(ch=="text"){body=`<div class="scr-doc"><div class="scr-body">${esc(fillPlain(t.text,c))}</div></div><p class="scr-hint">Nothing is sent until you send it in Messages.</p>`}
- else {body=`<h4>Opener</h4><p>${fillScript(t.opener,c)}</p><h4>Purpose</h4><p>${fillScript(t.purpose,c)}</p>`
+ if(ch=="email"){body=`<div class="scr-doc"><div class="scr-subj"><b>Subject</b>${esc(fillPlain(scriptField(t,c,"emailSubject"),c))}</div><div class="scr-body">${esc(fillPlain(scriptField(t,c,"emailBody"),c)+"\n\n"+SCRIPT_EMAIL_SIG)}</div></div><p class="scr-hint">Nothing is sent until you send it in Mail.</p>`}
+ else if(ch=="vm"){body=`<div class="scr-doc"><div class="scr-body">${esc(fillPlain(scriptField(t,c,"voicemail"),c))}</div></div><p class="scr-hint">About 20–30 seconds. Say the number slowly both times.</p>`}
+ else if(ch=="text"){body=`<div class="scr-doc"><div class="scr-body">${esc(fillPlain(scriptField(t,c,"text"),c))}</div></div><p class="scr-hint">Nothing is sent until you send it in Messages.</p>`}
+ else {body=`<h4>Opener</h4><p>${fillScript(scriptField(t,c,"opener"),c)}</p><h4>Purpose</h4><p>${fillScript(scriptField(t,c,"purpose"),c)}</p>`
   +(t.qualify&&t.qualify.length?`<h4>Qualify${t.qualifyNote?` <i>(${esc(t.qualifyNote)})</i>`:""}</h4><ol>${t.qualify.map(q=>`<li>${fillScript(q,c)}</li>`).join("")}</ol>`:"")
   +`<h4>Objections</h4>${(t.objections||[]).map(o=>`<p><b>${esc(o.title)}:</b> ${fillScript(o.body,c)}${o.follow?"</p><p>"+fillScript(o.follow,c):""}</p>`).join("")}`
-  +`<h4>Close</h4><p>${fillScript(t.close,c)}</p>`}
+  +`<h4>Close</h4><p>${fillScript(scriptField(t,c,"close"),c)}</p>`}
  const actions=`<div class="scr-actions"><button type="button" class="scr-copy" id="scrCopy" onclick="copyScript('${c.id}')">Copy</button>`
   +(ch=="email"?`<a class="scr-open" href="${esc(mailtoHref(c))}">Open in mail</a>`:"")
   +(ch=="text"?`<a class="scr-open" href="${esc(smsHref(c))}">Open in Messages</a>`:"")
