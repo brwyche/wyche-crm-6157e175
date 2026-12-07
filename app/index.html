@@ -13,7 +13,7 @@ nav button{flex:1 0 auto;background:none;border:0;color:#aab3cc;padding:10px 4px
 nav button.on{color:var(--g)}main{padding:12px}
 .card{background:#fff;border-radius:14px;padding:12px;margin:0 0 10px;box-shadow:0 1px 3px #0002}
 .card h3{margin:0 0 2px;font-size:16px}.muted{color:#667;font-size:13px}
-.acts{display:flex;gap:8px;margin-top:10px}.acts a,.btn{flex:1;text-align:center;background:var(--n);color:#fff;text-decoration:none;border-radius:10px;padding:11px 6px;font-size:14px;border:0;min-height:44px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.acts a,.btn{flex:1;text-align:center;background:var(--n);color:#fff;text-decoration:none;border-radius:10px;padding:11px 6px;font-size:14px;border:0;min-height:44px}
 .acts a.off,.acts button.off,.acts .btn.off{opacity:.3;pointer-events:none}.acts-detail{flex-wrap:wrap;gap:6px}.acts-detail a,.acts-detail .btn{flex:1 1 0;min-width:56px;padding:11px 2px;font-size:12px;white-space:nowrap}.btn.gold{background:var(--g);color:var(--n);font-weight:700}.btn.red{background:#b3261e}
 select,input,textarea{width:100%;font-size:16px;padding:11px;border:1px solid #ccd;border-radius:10px;background:#fff;min-height:44px}
 label{display:block;font-size:13px;color:#556;margin:10px 0 4px}
@@ -379,9 +379,9 @@ function sendRoofEmail(id){const c=db.contacts.find(x=>x.id==id);if(!c||!isRealE
 function roofActs(c,detail){const p=firstPhone(c.phone),e=isRealEmail(c.email),u=listingUrl(c);
   const a=[];
   a.push(`<a class="${p?"":"off"}" href="tel:${p}">📞 Call</a>`);
-  a.push(`<a class="${p?"":"off"}" href="#" onclick="sendRoofText('${c.id}');return false">💬 Text request</a>`);
-  if(e)a.push(`<a href="#" onclick="sendRoofEmail('${c.id}');return false">✉️ Email request</a>`);
-  if(u)a.push(`<a href="${esc(u)}" target="_blank" rel="noopener">${e||p?"🔗 Listing":"🔗 Open listing"}</a>`);
+  a.push(`<a class="${p?"":"off"}" href="#" onclick="sendRoofText('${c.id}');return false">💬 Text</a>`);
+  if(e)a.push(`<a href="#" onclick="sendRoofEmail('${c.id}');return false">✉️ Email</a>`);
+  if(u)a.push(`<a href="${esc(u)}" target="_blank" rel="noopener">🔗 Listing</a>`);
   return `<div class="acts${detail?" acts-detail":""}">${a.join("")}</div>`}
 function contractorsOf(){const q=(F.q||"").toLowerCase();return db.contacts.filter(c=>c.kind=="contractor"&&(!F.type||String(c.type||"").toLowerCase().includes(F.type.toLowerCase()))&&(!F.tag||c.tag==F.tag)&&(!q||JSON.stringify(c).toLowerCase().includes(q))).slice().sort((a,b)=>{const na=a.distanceMi==null||a.distanceMi===0?999:a.distanceMi,nb=b.distanceMi==null||b.distanceMi===0?999:b.distanceMi;return na-nb||String(a.company).localeCompare(String(b.company))})}
 function contractorCard(c){const dist=c.distanceMi?` · ~${c.distanceMi} mi`:"";
